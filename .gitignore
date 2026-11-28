@@ -7,3 +7,5 @@ ai-service/handtest/
 .env
 .env.*
 !.env.example
+ai-service/models/*.pt
+!ai-service/models/best.pt
