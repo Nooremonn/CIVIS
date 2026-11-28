@@ -9,3 +9,6 @@ ai-service/handtest/
 !.env.example
 ai-service/models/*.pt
 !ai-service/models/best.pt
+node_modules/
+uploads/*
+!uploads/.gitkeep
