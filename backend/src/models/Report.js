@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { DEPARTMENTS } = require('../services/routingService');
 
 const reportSchema = new mongoose.Schema(
   {
@@ -13,15 +14,27 @@ const reportSchema = new mongoose.Schema(
     capturedAt: { type: Date, default: Date.now },
     description: { type: String, trim: true },
 
-    // --- result from the AI service ---
-    hazardType: { type: String, enum: ['pothole', 'open_manhole', 'broken_streetlight'], required: true },
+    // --- result from the AI service (same vocabulary as the app) ---
+    hazardType: {
+      type: String,
+      enum: ['pothole', 'crack', 'manhole_hazard', 'streetlight_broken'],
+      required: true,
+    },
     confidence: { type: Number, required: true },
-    severity: { type: String, enum: ['low', 'medium', 'high', 'critical'], default: 'medium' },
+    severity: { type: String, enum: ['low', 'medium', 'high'], default: 'medium' },
 
     // --- workflow ---
+    roadType: { type: String, enum: ['highway', 'inner_city'] },
     status: { type: String, enum: ['Pending', 'In Progress', 'Resolved'], default: 'Pending' },
-    assignedDepartment: { type: String, enum: ['Roads (C&W)', 'WASA', 'LG&CD'], required: true },
+    assignedDepartment: { type: String, enum: DEPARTMENTS, required: true },
     confirmationCount: { type: Number, default: 1 },
+    history: [
+      {
+        _id: false,
+        status: { type: String, enum: ['pending', 'in_progress', 'resolved'], required: true },
+        at: { type: Date, default: Date.now },
+      },
+    ],
     resolutionImages: {
       before: { type: String },
       after: { type: String },

@@ -1,9 +1,14 @@
+const fs = require('fs');
 const multer = require('multer');
 const path = require('path');
 const crypto = require('crypto');
 
+// Created on boot so a fresh clone (where uploads/ is empty) can accept photos.
+const uploadDir = path.join(__dirname, '..', '..', 'uploads');
+fs.mkdirSync(uploadDir, { recursive: true });
+
 const storage = multer.diskStorage({
-  destination: path.join(__dirname, '..', '..', 'uploads'),
+  destination: uploadDir,
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
     cb(null, crypto.randomBytes(12).toString('hex') + ext);

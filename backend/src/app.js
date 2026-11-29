@@ -6,6 +6,7 @@ const path = require('path');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const reportRoutes = require('./routes/reportRoutes');
+const aiRoutes = require('./routes/aiRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -18,10 +19,12 @@ app.use(morgan('dev'));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 app.get('/', (req, res) => res.json({ message: 'CIVIS API is running' }));
+app.get('/health', (req, res) => res.json({ status: 'ok', aiMock: process.env.AI_MOCK === 'true' }));
 
 app.use('/auth', authRoutes);
 app.use('/users', userRoutes);
 app.use('/reports', reportRoutes);
+app.use('/ai', aiRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
 app.use(errorHandler);

@@ -1,12 +1,35 @@
 const fs = require('fs');
 const mongoose = require('mongoose');
 const Report = require('../models/Report');
-const { detectHazard } = require('../services/aiService');
+const { detectHazard, HAZARDS } = require('../services/aiService');
 const { departmentFor } = require('../services/routingService');
+
+const SEVERITIES = ['low', 'medium', 'high'];
+const ROAD_TYPES = ['highway', 'inner_city'];
 
 const removeFile = (p) => p && fs.unlink(p, () => {});
 
-// POST /reports   (multipart/form-data: image, latitude, longitude, capturedAt?, clientId?, description?)
+// Base URL the phone uses to load the uploaded photo.
+const publicBase = (req) =>
+  (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+
+// The app already ran /ai/detect before submitting, so it can send the result and
+// we skip a second (slow) inference. Otherwise the backend asks the AI service itself.
+const detectionFromClient = (body) => {
+  const confidence = Number.parseFloat(body.confidence);
+  if (!HAZARDS.includes(body.hazardType) || !Number.isFinite(confidence)) return null;
+  return {
+    detected: confidence > 0,
+    hazardType: body.hazardType,
+    confidence,
+    severity: SEVERITIES.includes(body.severity) ? body.severity : null,
+  };
+};
+
+const severityFor = (detection) =>
+  detection.severity || (detection.confidence >= 0.8 ? 'high' : detection.confidence >= 0.5 ? 'medium' : 'low');
+
+// POST /reports   (multipart/form-data: image, latitude, longitude, capturedAt?, clientId?, description?, roadType?, hazardType?, confidence?, severity?)
 exports.createReport = async (req, res, next) => {
   const file = req.file;
   try {
@@ -20,7 +43,11 @@ exports.createReport = async (req, res, next) => {
       return res.status(400).json({ message: 'valid latitude and longitude are required' });
     }
 
-    const { clientId, description } = req.body;
+    const { clientId, description, roadType } = req.body;
+    if (roadType && !ROAD_TYPES.includes(roadType)) {
+      removeFile(file.path);
+      return res.status(400).json({ message: `roadType must be one of: ${ROAD_TYPES.join(', ')}` });
+    }
 
     // Offline retry safety: same clientId -> return the report we already saved
     if (clientId) {
@@ -31,31 +58,35 @@ exports.createReport = async (req, res, next) => {
       }
     }
 
-    // 1) ask the AI service
-    const ai = await detectHazard(file.path, file.mimetype);
-    const minConf = Number(process.env.MIN_CONFIDENCE) || 0.5;
-    if (!ai.detected || ai.confidence < minConf) {
+    // 1) hazard type + confidence
+    const detection = detectionFromClient(req.body) || (await detectHazard(file.path, file.mimetype));
+    const minConf = Number(process.env.MIN_CONFIDENCE) || 0.25;
+    if (!detection.detected || !HAZARDS.includes(detection.hazardType) || detection.confidence < minConf) {
       removeFile(file.path);
       return res.status(422).json({
         message: 'No civic hazard detected in this photo. Please take a clearer photo of the hazard.',
-        confidence: ai.confidence || 0,
+        confidence: detection.confidence || 0,
       });
     }
 
     // 2) save as Pending
     const capturedAt = req.body.capturedAt ? new Date(req.body.capturedAt) : new Date();
+    const captured = Number.isNaN(capturedAt.getTime()) ? new Date() : capturedAt;
+
     const report = await Report.create({
       userId: req.user._id,
       clientId,
       description,
-      imageUrl: `${req.protocol}://${req.get('host')}/uploads/${file.filename}`,
+      roadType: roadType || undefined,
+      imageUrl: `${publicBase(req)}/uploads/${file.filename}`,
       location: { type: 'Point', coordinates: [longitude, latitude] },
-      capturedAt: Number.isNaN(capturedAt.getTime()) ? new Date() : capturedAt,
-      hazardType: ai.hazardType,
-      confidence: ai.confidence,
-      severity: ai.severity || 'medium',
-      assignedDepartment: departmentFor(ai.hazardType),
+      capturedAt: captured,
+      hazardType: detection.hazardType,
+      confidence: detection.confidence,
+      severity: severityFor(detection),
+      assignedDepartment: departmentFor(detection.hazardType, roadType),
       status: 'Pending',
+      history: [{ status: 'pending', at: captured }],
     });
 
     res.status(201).json({ message: 'Report submitted', duplicate: false, report });

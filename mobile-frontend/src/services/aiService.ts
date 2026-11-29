@@ -1,12 +1,10 @@
+import { BACKEND_URL } from '../config';
 import { DetectionResult, HazardClass } from '../types/report';
+import { loadSession } from './sessionStore';
 
-// Set to true only when your teammate's AI service is running.
-export const USE_REAL_AI = false;
-
-// Your laptop's Wi-Fi IP (run `ipconfig`, look for IPv4 Address) + the port uvicorn uses.
-// "localhost" will NOT work from a phone.
-const AI_URL = 'http://192.168.1.10:8001';
-
+// false (default) = real YOLO detection through the backend.
+// Set EXPO_PUBLIC_USE_MOCK_AI=true to demo without the Python service.
+export const USE_REAL_AI = process.env.EXPO_PUBLIC_USE_MOCK_AI !== 'true';
 export const IS_MOCK_AI = !USE_REAL_AI;
 
 const ALL_CLASSES: HazardClass[] = [
@@ -28,43 +26,60 @@ async function detectMock(forceClass?: HazardClass): Promise<DetectionResult> {
   return { hazardClass, confidence };
 }
 
-// ---------- REAL: calls the YOLOv8 FastAPI service ----------
+// ---------- REAL: backend -> FastAPI -> YOLO ----------
+// Raw response of ai-service/main.py, proxied by POST /ai/detect.
 type AiResponse = {
   isHazard: boolean;
   hazardType: string | null;
   confidenceScore: number | null;
   severity: 'low' | 'medium' | 'high' | null;
   detectedClass: string | null;
+  box?: [number, number, number, number] | null;
 };
 
 async function detectReal(photoUri: string): Promise<DetectionResult> {
+  const session = await loadSession();
+  if (!session?.token) throw new Error('Please sign in again to analyse a photo.');
+
   const form = new FormData();
   form.append('photo', { uri: photoUri, name: 'photo.jpg', type: 'image/jpeg' } as any);
 
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 30000);
+  const timer = setTimeout(() => controller.abort(), 40000);
 
   try {
-    const res = await fetch(`${AI_URL}/detect`, {
+    const res = await fetch(`${BACKEND_URL}/ai/detect`, {
       method: 'POST',
+      headers: { Authorization: `Bearer ${session.token}` },
       body: form,
       signal: controller.signal,
     });
-    if (!res.ok) throw new Error('The AI service could not process this photo.');
 
-    const data: AiResponse = await res.json();
-
-    if (data.isHazard && data.hazardType) {
-      return { hazardClass: data.hazardType as HazardClass, confidence: data.confidenceScore ?? 0 };
+    let data: (AiResponse & { message?: string }) | null = null;
+    try {
+      data = await res.json();
+    } catch {
+      // empty or non-JSON response
     }
-    if (data.detectedClass === 'manhole_good' || data.detectedClass === 'streetlight_working') {
-      return { hazardClass: data.detectedClass, confidence: data.confidenceScore ?? 0 };
+
+    if (!res.ok) {
+      throw new Error(data?.message ?? 'The AI service could not process this photo.');
+    }
+
+    const ai = data as AiResponse;
+    if (ai.isHazard && ai.hazardType) {
+      return { hazardClass: ai.hazardType as HazardClass, confidence: ai.confidenceScore ?? 0 };
+    }
+    if (ai.detectedClass === 'manhole_good' || ai.detectedClass === 'streetlight_working') {
+      return { hazardClass: ai.detectedClass, confidence: ai.confidenceScore ?? 0 };
     }
     throw new Error('No hazard was found in this photo. Please retake it with the hazard clearly in view.');
   } catch (e: any) {
     if (e?.name === 'AbortError') throw new Error('The AI service took too long to respond.');
     if (e instanceof TypeError) {
-      throw new Error('Cannot reach the AI service. Check that it is running and you are on the same Wi-Fi.');
+      throw new Error(
+        'Cannot reach the server. Make sure the backend is running and your phone is on the same Wi-Fi.'
+      );
     }
     throw e;
   } finally {
