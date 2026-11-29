@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "mail:check": "node scripts/mail-check.js"
+    "mail:check": "node scripts/mail-check.js",
+    "mail:setup": "node scripts/mail-setup.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",
