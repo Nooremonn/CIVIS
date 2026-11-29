@@ -23,7 +23,8 @@ async function detectMock(forceClass?: HazardClass): Promise<DetectionResult> {
   await wait(1500);
   const hazardClass = forceClass ?? ALL_CLASSES[Math.floor(Math.random() * ALL_CLASSES.length)];
   const confidence = Math.round((0.72 + Math.random() * 0.26) * 100) / 100;
-  return { hazardClass, confidence };
+  const severity = confidence > 0.9 ? 'high' : confidence > 0.8 ? 'medium' : 'low';
+  return { hazardClass, confidence, severity, detectedClass: hazardClass };
 }
 
 // ---------- REAL: backend -> FastAPI -> YOLO ----------
@@ -67,11 +68,21 @@ async function detectReal(photoUri: string): Promise<DetectionResult> {
     }
 
     const ai = data as AiResponse;
+    const severity = ai.severity ?? undefined;
     if (ai.isHazard && ai.hazardType) {
-      return { hazardClass: ai.hazardType as HazardClass, confidence: ai.confidenceScore ?? 0 };
+      return {
+        hazardClass: ai.hazardType as HazardClass,
+        confidence: ai.confidenceScore ?? 0,
+        severity,
+        detectedClass: ai.detectedClass ?? undefined,
+      };
     }
     if (ai.detectedClass === 'manhole_good' || ai.detectedClass === 'streetlight_working') {
-      return { hazardClass: ai.detectedClass, confidence: ai.confidenceScore ?? 0 };
+      return {
+        hazardClass: ai.detectedClass,
+        confidence: ai.confidenceScore ?? 0,
+        detectedClass: ai.detectedClass,
+      };
     }
     throw new Error('No hazard was found in this photo. Please retake it with the hazard clearly in view.');
   } catch (e: any) {

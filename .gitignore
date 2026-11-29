@@ -18,3 +18,7 @@ uploads/*
 # runtime logs
 *.log
 qr-expo-go.png
+
+# backend uploads (photos are runtime data)
+backend/uploads/*
+!backend/uploads/.gitkeep

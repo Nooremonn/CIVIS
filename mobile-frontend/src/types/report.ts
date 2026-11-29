@@ -19,6 +19,7 @@ export type Report = {
   photoUri: string | null;
   hazard: ReportableHazard;
   confidence: number;
+  severity?: HazardSeverity;
   latitude: number;
   longitude: number;
   capturedAt: string; // ISO timestamp
@@ -28,7 +29,26 @@ export type Report = {
   history: HistoryEntry[];
 };
 
-export type DetectionResult = { hazardClass: HazardClass; confidence: number };
+export type HazardSeverity = 'low' | 'medium' | 'high';
+
+export type DetectionResult = {
+  hazardClass: HazardClass;
+  confidence: number;
+  severity?: HazardSeverity;
+  detectedClass?: string; // raw model class (e.g. manhole_open)
+};
+
+export const SEVERITY_LABELS: Record<HazardSeverity, string> = {
+  low: 'Low',
+  medium: 'Medium',
+  high: 'High',
+};
+
+export const SEVERITY_COLORS: Record<HazardSeverity, string> = {
+  low: '#2E7D32',
+  medium: '#D98E04',
+  high: '#BA1A1A',
+};
 
 export type Draft = {
   photoUri: string;

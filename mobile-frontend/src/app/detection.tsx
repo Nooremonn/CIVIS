@@ -17,6 +17,8 @@ import {
   needsRoadType,
   ROAD_TYPE_LABELS,
   RoadType,
+  SEVERITY_COLORS,
+  SEVERITY_LABELS,
 } from '../types/report';
 
 const TEST_CLASSES: HazardClass[] = ['pothole', 'crack', 'manhole_hazard', 'streetlight_broken', 'manhole_good'];
@@ -73,6 +75,7 @@ export default function DetectionScreen() {
         photoUri: draft.photoUri,
         hazard: result.hazardClass,
         confidence: result.confidence,
+        severity: result.severity,
         latitude: draft.latitude,
         longitude: draft.longitude,
         capturedAt: draft.capturedAt,
@@ -108,6 +111,17 @@ export default function DetectionScreen() {
             <Text style={styles.cardLabel}>Detected</Text>
             <Text style={styles.hazardTitle}>{HAZARD_LABELS[result.hazardClass]}</Text>
             <Text style={styles.muted}>Confidence: {Math.round(result.confidence * 100)}%</Text>
+
+            {!!result.severity && (
+              <View style={styles.severityRow}>
+                <Text style={styles.muted}>AI severity</Text>
+                <View
+                  style={[styles.severityChip, { backgroundColor: SEVERITY_COLORS[result.severity] }]}
+                >
+                  <Text style={styles.severityText}>{SEVERITY_LABELS[result.severity]}</Text>
+                </View>
+              </View>
+            )}
 
             {IS_MOCK_AI && (
               <Text style={styles.mockNote}>
@@ -208,6 +222,9 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   warn: { ...typography.body, color: colors.danger, marginTop: spacing.md },
+  severityRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
+  severityChip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
+  severityText: { ...typography.caption, color: '#fff', fontWeight: '700' },
   roadRow: { flexDirection: 'row', gap: spacing.sm },
   roadOption: {
     flex: 1,

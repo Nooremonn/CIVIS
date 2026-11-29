@@ -1,5 +1,5 @@
 import { BACKEND_URL, USE_MOCKS } from '../config';
-import { Report, ReportableHazard, ReportStatus, RoadType } from '../types/report';
+import { HazardSeverity, Report, ReportableHazard, ReportStatus, RoadType } from '../types/report';
 import { loadSession } from './sessionStore';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -9,6 +9,7 @@ export type CreateReportInput = {
   photoUri: string;
   hazard: ReportableHazard;
   confidence: number;
+  severity?: HazardSeverity;
   latitude: number;
   longitude: number;
   capturedAt: string;
@@ -111,6 +112,7 @@ function toReport(b: BackendReport): Report {
     photoUri: b.imageUrl,
     hazard: b.hazardType,
     confidence: b.confidence,
+    severity: b.severity,
     latitude: b.location.coordinates[1],
     longitude: b.location.coordinates[0],
     capturedAt: b.capturedAt,
@@ -151,6 +153,7 @@ export async function createReport(input: CreateReportInput): Promise<Report> {
   // backend stores exactly what the user saw instead of running the model twice.
   form.append('hazardType', input.hazard);
   form.append('confidence', String(input.confidence));
+  if (input.severity) form.append('severity', input.severity);
   if (input.roadType) form.append('roadType', input.roadType);
 
   const controller = new AbortController();

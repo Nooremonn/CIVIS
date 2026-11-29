@@ -11,6 +11,7 @@ import {
   Report,
   ReportStatus,
   ROAD_TYPE_LABELS,
+  SEVERITY_LABELS,
   STATUS_LABELS,
 } from '../types/report';
 
@@ -74,6 +75,8 @@ export default function ReportDetailsScreen() {
           <Row label="Reported" value={formatDateTime(report.capturedAt)} />
           <Row label="Location" value={`${report.latitude.toFixed(5)}, ${report.longitude.toFixed(5)}`} />
           {report.roadType && <Row label="Road type" value={ROAD_TYPE_LABELS[report.roadType]} />}
+          {report.severity && <Row label="Severity" value={SEVERITY_LABELS[report.severity]} />}
+          <Row label="Confidence" value={`${Math.round(report.confidence * 100)}%`} />
           <Row label="Department" value={report.department} />
         </View>
 
