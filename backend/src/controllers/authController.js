@@ -5,6 +5,7 @@ const User = require('../models/User');
 const { attachOtp } = require('../utils/otp');
 const { sendOtpEmail, sendPasswordResetEmail } = require('../utils/mailer');
 const { isValidEmail, passwordIssues } = require('../utils/validate');
+const { signResetToken } = require('../utils/resetToken');
 
 const MAX_OTP_ATTEMPTS = 5;
 const otpMinutes = () => Number(process.env.OTP_EXPIRES_MINUTES) || 10;
@@ -166,14 +167,18 @@ exports.forgotPassword = async (req, res, next) => {
     user.resetOtpAttempts = 0;
     await user.save();
 
-    const mail = await sendPasswordResetEmail(user.email, otp);
+    // Link for the email: opens a page in the browser where they set a new password.
+    const base = (process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`).replace(/\/+$/, '');
+    const link = `${base}/reset-password?token=${signResetToken(user._id)}`;
+
+    const mail = await sendPasswordResetEmail(user.email, otp, link);
     res.json({
       message: mail.delivered
-        ? `We emailed a reset code to ${user.email}.`
-        : 'Reset code generated. Check the server console for the code.',
+        ? `We emailed a reset link and code to ${user.email}.`
+        : 'Reset link and code generated. Check the server console for them.',
       email: user.email,
       mailDelivered: mail.delivered,
-      ...(mail.delivered ? {} : devCode(otp)),
+      ...(mail.delivered ? {} : { ...devCode(otp), devResetLink: link }),
     });
   } catch (err) {
     next(err);

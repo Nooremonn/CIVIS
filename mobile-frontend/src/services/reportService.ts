@@ -212,6 +212,33 @@ export async function listReports(): Promise<Report[]> {
   }
 }
 
+export async function updateReportStatus(
+  id: string,
+  status: 'In Progress' | 'Resolved'
+): Promise<Report> {
+  if (USE_MOCKS) {
+    await wait(400);
+    const found = mockReports.find((r) => r.id === id);
+    if (!found) throw new Error('Report not found');
+    const next: ReportStatus = status === 'In Progress' ? 'in_progress' : 'resolved';
+    found.status = next;
+    found.history = [...found.history, { status: next, at: new Date().toISOString() }];
+    return found;
+  }
+
+  const token = await authToken();
+  const res = await fetch(`${BACKEND_URL}/reports/${id}/status`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify({ status }),
+  });
+  const data = await readJson(res);
+  if (!res.ok || !data?.report) {
+    throw new Error(data?.message ?? `Could not update the report (${res.status})`);
+  }
+  return toReport(data.report as BackendReport);
+}
+
 export async function getReport(id: string): Promise<Report | undefined> {
   if (USE_MOCKS) {
     await wait(200);

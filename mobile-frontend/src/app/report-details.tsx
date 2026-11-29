@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
+import { CivisButton } from '../components/civis-button';
 import { StatusBadge, statusColor } from '../components/status-badge';
-import { getReport } from '../services/reportService';
+import { getReport, updateReportStatus } from '../services/reportService';
 import { colors, radius, spacing, typography } from '../theme/civis';
 import {
   formatDateTime,
@@ -20,6 +21,8 @@ const STEPS: ReportStatus[] = ['pending', 'in_progress', 'resolved'];
 export default function ReportDetailsScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [report, setReport] = useState<Report | null | undefined>(undefined);
+  const [updating, setUpdating] = useState(false);
+  const [statusError, setStatusError] = useState('');
 
   useEffect(() => {
     getReport(id ?? '').then((r) => setReport(r ?? null));
@@ -54,6 +57,22 @@ export default function ReportDetailsScreen() {
 
   const reachedIndex = STEPS.indexOf(report.status);
 
+  const nextStatus: 'In Progress' | 'Resolved' | null =
+    report.status === 'pending' ? 'In Progress' : report.status === 'in_progress' ? 'Resolved' : null;
+
+  const advanceStatus = async () => {
+    if (!nextStatus) return;
+    setStatusError('');
+    try {
+      setUpdating(true);
+      setReport(await updateReportStatus(report.id, nextStatus));
+    } catch (e: any) {
+      setStatusError(e?.message ?? 'Could not update the report.');
+    } finally {
+      setUpdating(false);
+    }
+  };
+
   return (
     <SafeAreaView style={styles.container}>
       {Header}
@@ -79,6 +98,20 @@ export default function ReportDetailsScreen() {
           <Row label="Confidence" value={`${Math.round(report.confidence * 100)}%`} />
           <Row label="Department" value={report.department} />
         </View>
+
+        {nextStatus && (
+          <View style={styles.action}>
+            <CivisButton
+              title={nextStatus === 'In Progress' ? 'Mark as In Progress' : 'Mark as Resolved'}
+              onPress={advanceStatus}
+              loading={updating}
+            />
+            <Text style={styles.actionHint}>
+              A department officer moves a report forward. In this demo you can advance your own report.
+            </Text>
+            {!!statusError && <Text style={styles.actionError}>{statusError}</Text>}
+          </View>
+        )}
 
         <Text style={styles.section}>Status timeline</Text>
         <View style={styles.card}>
@@ -150,4 +183,7 @@ const styles = StyleSheet.create({
   dotCheck: { color: '#fff', fontSize: 13, fontWeight: '700' },
   line: { width: 3, flex: 1, minHeight: 28 },
   stepTitle: { ...typography.body, fontWeight: '600', color: colors.text },
+  action: { marginTop: spacing.lg },
+  actionHint: { ...typography.caption, color: colors.textMuted, marginTop: spacing.sm, lineHeight: 18 },
+  actionError: { ...typography.caption, color: colors.danger, marginTop: spacing.sm },
 });

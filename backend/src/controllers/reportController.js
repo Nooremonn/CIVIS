@@ -114,6 +114,46 @@ exports.getMyReports = async (req, res, next) => {
   }
 };
 
+// PATCH /reports/:id/status  { status: "In Progress" | "Resolved" }
+// Pending -> In Progress -> Resolved, recorded in the report timeline.
+const NEXT_STATUS = { Pending: 'In Progress', 'In Progress': 'Resolved' };
+const HISTORY_STATUS = { 'In Progress': 'in_progress', Resolved: 'resolved' };
+
+exports.updateReportStatus = async (req, res, next) => {
+  try {
+    const { status } = req.body;
+    if (!['In Progress', 'Resolved'].includes(status)) {
+      return res.status(400).json({ message: 'status must be "In Progress" or "Resolved"' });
+    }
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid report id' });
+    }
+
+    const report = await Report.findById(req.params.id);
+    if (!report) return res.status(404).json({ message: 'Report not found' });
+
+    // Demo rule: a citizen can advance their own report. In production a department
+    // officer account would be the one allowed to do this.
+    if (String(report.userId) !== String(req.user._id)) {
+      return res.status(403).json({ message: 'You can only update your own reports' });
+    }
+    if (report.status === status) {
+      return res.json({ message: `Report is already ${status}`, report });
+    }
+    if (NEXT_STATUS[report.status] !== status) {
+      return res.status(400).json({ message: `A ${report.status} report cannot move to ${status}` });
+    }
+
+    report.status = status;
+    report.history.push({ status: HISTORY_STATUS[status], at: new Date() });
+    await report.save();
+
+    res.json({ message: `Report moved to ${status}`, report });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // GET /reports/:id
 exports.getReportById = async (req, res, next) => {
   try {
