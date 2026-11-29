@@ -14,6 +14,12 @@ const userSchema = new mongoose.Schema(
     otpExpires: { type: Date, select: false },
     otpAttempts: { type: Number, default: 0, select: false },
 
+    // --- pending email change (the code goes to the NEW address) ---
+    pendingEmail: { type: String, lowercase: true, trim: true },
+    emailOtpHash: { type: String, select: false },
+    emailOtpExpires: { type: Date, select: false },
+    emailOtpAttempts: { type: Number, default: 0, select: false },
+
     // --- password reset OTP (kept separate from the signup OTP) ---
     resetOtpHash: { type: String, select: false },
     resetOtpExpires: { type: Date, select: false },

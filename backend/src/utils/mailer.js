@@ -105,6 +105,24 @@ exports.sendPasswordResetEmail = async (to, otp, link) => {
   );
 };
 
+// Code sent to the NEW address when an account changes its email.
+exports.sendEmailChangeEmail = async (to, otp, currentEmail) => {
+  const minutes = Number(process.env.OTP_EXPIRES_MINUTES) || 10;
+  return send(
+    to,
+    'Confirm your new CIVIS email',
+    `Your CIVIS email change code is ${otp}. It expires in ${minutes} minutes.`,
+    template({
+      heading: 'Confirm your new email',
+      intro: `A CIVIS account currently using ${currentEmail} wants to use this address instead. Enter the code below to confirm it. It expires in ${minutes} minutes.`,
+      code: otp,
+      footer: 'Enter this code in the app to finish the change. Until you confirm, the old address stays active.',
+    }),
+    'email change OTP',
+    otp
+  );
+};
+
 exports.mailConfigured = mailConfigured;
 exports.mailStatus = mailStatus;
 exports.verifyTransport = verifyTransport;

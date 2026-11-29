@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
 import { User } from '../types/auth';
 import { clearSession, loadSession } from '../services/sessionStore';
@@ -23,9 +23,12 @@ function Row({ label, onPress, danger }: { label: string; onPress: () => void; d
 export default function SettingsScreen() {
   const [user, setUser] = useState<User | null>(null);
 
-  useEffect(() => {
-    loadSession().then(setUser);
-  }, []);
+  // Reload on focus so a changed email shows here as soon as you come back.
+  useFocusEffect(
+    useCallback(() => {
+      loadSession().then(setUser);
+    }, [])
+  );
 
   const signOut = async () => {
     await clearSession();
@@ -57,6 +60,8 @@ export default function SettingsScreen() {
 
         <Text style={styles.section}>Account</Text>
         <View style={styles.card}>
+          <Row label="Change email" onPress={() => router.push('/change-email')} />
+          <View style={styles.divider} />
           <Row label="Change password" onPress={() => router.push('/change-password')} />
           <View style={styles.divider} />
           <Row label="My reports" onPress={() => router.push('/my-reports')} />

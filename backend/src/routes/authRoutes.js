@@ -8,6 +8,8 @@ const {
   forgotPassword,
   resetPassword,
   changePassword,
+  requestEmailChange,
+  verifyEmailChange,
 } = require('../controllers/authController');
 
 router.post('/register', register);
@@ -19,5 +21,9 @@ router.post('/login', login);
 router.post('/forgot-password', forgotPassword);
 router.post('/reset-password', resetPassword);
 router.post('/change-password', auth, changePassword);
+
+// Account email change: code goes to the new address, then the account switches
+router.post('/change-email', auth, requestEmailChange);
+router.post('/change-email/verify', auth, verifyEmailChange);
 
 module.exports = router;

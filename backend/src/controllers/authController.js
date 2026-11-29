@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/User');
 const { attachOtp } = require('../utils/otp');
-const { sendOtpEmail, sendPasswordResetEmail } = require('../utils/mailer');
+const { sendOtpEmail, sendPasswordResetEmail, sendEmailChangeEmail } = require('../utils/mailer');
 const { isValidEmail, passwordIssues } = require('../utils/validate');
 const { signResetToken } = require('../utils/resetToken');
 
@@ -260,6 +260,91 @@ exports.changePassword = async (req, res, next) => {
     await user.save();
     res.json({ message: 'Password changed.' });
   } catch (err) {
+    next(err);
+  }
+};
+
+// POST /auth/change-email  (token)  { email }  -> sends an OTP to the new address
+exports.requestEmailChange = async (req, res, next) => {
+  try {
+    const nextEmail = String(req.body.email || '').trim().toLowerCase();
+    if (!isValidEmail(nextEmail)) {
+      return res.status(400).json({ message: 'Enter a valid email address, like name@gmail.com.' });
+    }
+    if (nextEmail === req.user.email) {
+      return res.status(400).json({ message: 'That is already your email address.' });
+    }
+    const taken = await User.findOne({ email: nextEmail });
+    if (taken) {
+      return res.status(409).json({ message: 'Another CIVIS account already uses this email.' });
+    }
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const minutes = otpMinutes();
+    const user = await User.findById(req.user._id);
+    user.pendingEmail = nextEmail;
+    user.emailOtpHash = await bcrypt.hash(otp, 8);
+    user.emailOtpExpires = new Date(Date.now() + minutes * 60 * 1000);
+    user.emailOtpAttempts = 0;
+    await user.save();
+
+    const mail = await sendEmailChangeEmail(nextEmail, otp, user.email);
+    res.json({
+      message: mail.delivered
+        ? `We emailed a 6-digit code to ${nextEmail}.`
+        : 'Code generated. Check the server console for it.',
+      email: nextEmail,
+      currentEmail: user.email,
+      mailDelivered: mail.delivered,
+      ...(mail.delivered ? {} : devCode(otp)),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /auth/change-email/verify  (token)  { otp } -> switches the account to the new address
+exports.verifyEmailChange = async (req, res, next) => {
+  try {
+    const { otp } = req.body;
+    if (!otp) return res.status(400).json({ message: 'Enter the 6-digit code from your new email.' });
+
+    const user = await User.findById(req.user._id).select('+emailOtpHash +emailOtpExpires +emailOtpAttempts');
+    if (!user) return res.status(401).json({ message: 'User no longer exists' });
+    if (!user.pendingEmail || !user.emailOtpHash || !user.emailOtpExpires) {
+      return res.status(400).json({ message: 'No email change requested. Add the new address first.' });
+    }
+    if (user.emailOtpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ message: 'Too many wrong attempts. Start the change again.' });
+    }
+    if (user.emailOtpExpires < new Date()) {
+      return res.status(400).json({ message: 'That code expired. Start the change again.' });
+    }
+
+    const ok = await bcrypt.compare(String(otp), user.emailOtpHash);
+    if (!ok) {
+      user.emailOtpAttempts += 1;
+      await user.save();
+      return res.status(400).json({ message: 'Incorrect code' });
+    }
+
+    user.email = user.pendingEmail;
+    user.pendingEmail = undefined;
+    user.emailOtpHash = undefined;
+    user.emailOtpExpires = undefined;
+    user.emailOtpAttempts = 0;
+    user.isVerified = true;
+    await user.save();
+
+    res.json({
+      message: `Email updated to ${user.email}.`,
+      token: signToken(user._id),
+      user: publicUser(user),
+    });
+  } catch (err) {
+    if (err && err.code === 11000) {
+      return res.status(409).json({ message: 'Another CIVIS account already uses this email.' });
+    }
     next(err);
   }
 };

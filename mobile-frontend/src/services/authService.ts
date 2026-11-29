@@ -1,6 +1,6 @@
 import { BACKEND_URL, USE_MOCKS } from '../config';
 import { SignupInput, User } from '../types/auth';
-import { loadSession } from './sessionStore';
+import { loadSession, saveSession } from './sessionStore';
 
 export const MOCK_OTP = '123456';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -151,4 +151,35 @@ export async function changePassword(
   await wait(600);
   if (currentPassword.length < 6) throw new Error('Your current password is incorrect.');
   return { message: 'Password changed.' };
+}
+
+// ---------- account email change ----------
+// The code goes to the NEW address; confirming it switches the account and keeps the session.
+export async function requestEmailChange(email: string): Promise<MailResult> {
+  if (!USE_MOCKS) {
+    const session = await loadSession();
+    if (!session?.token) throw new Error('Your session expired. Please sign in again.');
+    return request<MailResult>('/auth/change-email', { email }, session.token);
+  }
+  await wait(600);
+  return { message: `Code sent to ${email}`, email, mailDelivered: false, devOtp: MOCK_OTP };
+}
+
+export async function verifyEmailChange(otp: string): Promise<User> {
+  if (!USE_MOCKS) {
+    const session = await loadSession();
+    if (!session?.token) throw new Error('Your session expired. Please sign in again.');
+    const data = await request<{ token: string; user: BackendUser }>(
+      '/auth/change-email/verify',
+      { otp },
+      session.token
+    );
+    const user = toUser(data.user, data.token);
+    await saveSession(user); // stays signed in, now under the new address
+    return user;
+  }
+  await wait(600);
+  if (otp !== MOCK_OTP) throw new Error('Incorrect code');
+  const session = await loadSession();
+  return { id: session?.id ?? 'mock-user-1', fullName: session?.fullName ?? 'Demo Citizen', email: 'new@civis.dev' };
 }
