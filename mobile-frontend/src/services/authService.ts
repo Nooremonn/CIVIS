@@ -1,18 +1,33 @@
 import { BACKEND_URL, USE_MOCKS } from '../config';
 import { SignupInput, User } from '../types/auth';
+import { loadSession } from './sessionStore';
 
 export const MOCK_OTP = '123456';
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// ---------- helper: send JSON to the backend ----------
-async function post<T>(path: string, body: object): Promise<T> {
+const unreachable = () =>
+  `Cannot reach the server at ${BACKEND_URL}. Check the backend is running and your phone is on the same Wi-Fi.`;
+
+// React Native reports aborted/timeout requests as "Fetch has been cancelled",
+// which is impossible to act on without naming the server, so all failures do.
+function explain(e: any): Error {
+  const message = String(e?.message ?? '');
+  if (e?.name === 'AbortError' || /cancel|abort/i.test(message)) return new Error(unreachable());
+  if (e instanceof TypeError || /network request failed/i.test(message)) return new Error(unreachable());
+  return e instanceof Error ? e : new Error(message || 'Something went wrong.');
+}
+
+async function request<T>(path: string, body?: object, token?: string): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 15000);
   try {
     const res = await fetch(`${BACKEND_URL}${path}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+      headers: {
+        'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(body ?? {}),
       signal: controller.signal,
     });
     let data: any = null;
@@ -24,11 +39,7 @@ async function post<T>(path: string, body: object): Promise<T> {
     if (!res.ok) throw new Error(data?.message ?? `Request failed (${res.status})`);
     return data as T;
   } catch (e: any) {
-    if (e?.name === 'AbortError') throw new Error('The server took too long to respond.');
-    if (e instanceof TypeError) {
-      throw new Error('Cannot reach the server. Check it is running and you are on the same Wi-Fi.');
-    }
-    throw e;
+    throw explain(e);
   } finally {
     clearTimeout(timer);
   }
@@ -44,10 +55,11 @@ const toUser = (u: BackendUser, token: string): User => ({
   token,
 });
 
-// ---------- the functions the screens call ----------
+type MailResult = { message: string; email: string; mailDelivered: boolean; devOtp?: string };
+
 export async function login(email: string, password: string): Promise<User> {
   if (!USE_MOCKS) {
-    const data = await post<{ token: string; user: BackendUser }>('/auth/login', { email, password });
+    const data = await request<{ token: string; user: BackendUser }>('/auth/login', { email, password });
     return toUser(data.user, data.token);
   }
   await wait(800);
@@ -55,23 +67,33 @@ export async function login(email: string, password: string): Promise<User> {
   return { id: 'mock-user-1', fullName: 'Demo Citizen', email };
 }
 
-export async function signup(input: SignupInput): Promise<{ email: string }> {
+export async function signup(
+  input: SignupInput
+): Promise<{ email: string; message?: string; mailDelivered?: boolean; devOtp?: string }> {
   if (!USE_MOCKS) {
-    const data = await post<{ email: string }>('/auth/register', {
+    const data = await request<MailResult>('/auth/register', {
       name: input.fullName,
       email: input.email,
       phone: input.phone,
       password: input.password,
     });
-    return { email: data.email };
+    return {
+      email: data.email,
+      message: data.message,
+      mailDelivered: data.mailDelivered,
+      devOtp: data.devOtp,
+    };
   }
   await wait(800);
-  return { email: input.email };
+  return { email: input.email, mailDelivered: false };
 }
 
 export async function verifyOtp(email: string, code: string): Promise<User> {
   if (!USE_MOCKS) {
-    const data = await post<{ token: string; user: BackendUser }>('/auth/verify-otp', { email, otp: code });
+    const data = await request<{ token: string; user: BackendUser }>('/auth/verify-otp', {
+      email,
+      otp: code,
+    });
     return toUser(data.user, data.token);
   }
   await wait(700);
@@ -79,10 +101,54 @@ export async function verifyOtp(email: string, code: string): Promise<User> {
   return { id: 'mock-user-1', fullName: 'Demo Citizen', email };
 }
 
-export async function resendOtp(email: string): Promise<void> {
+export async function resendOtp(
+  email: string
+): Promise<{ message?: string; mailDelivered?: boolean; devOtp?: string }> {
   if (!USE_MOCKS) {
-    await post('/auth/resend-otp', { email });
-    return;
+    return request<{ message: string; mailDelivered: boolean; devOtp?: string }>('/auth/resend-otp', {
+      email,
+    });
   }
   await wait(500);
+  return { mailDelivered: false };
+}
+
+// ---------- password reset / change ----------
+export async function forgotPassword(email: string): Promise<MailResult> {
+  if (!USE_MOCKS) {
+    return request<MailResult>('/auth/forgot-password', { email });
+  }
+  await wait(700);
+  return { message: `Reset code sent to ${email}`, email, mailDelivered: false };
+}
+
+export async function resetPassword(
+  email: string,
+  otp: string,
+  password: string
+): Promise<{ message: string }> {
+  if (!USE_MOCKS) {
+    return request<{ message: string }>('/auth/reset-password', { email, otp, password });
+  }
+  await wait(700);
+  if (otp !== MOCK_OTP) throw new Error('Incorrect code');
+  return { message: 'Password updated. You can log in now.' };
+}
+
+export async function changePassword(
+  currentPassword: string,
+  newPassword: string
+): Promise<{ message: string }> {
+  if (!USE_MOCKS) {
+    const session = await loadSession();
+    if (!session?.token) throw new Error('Your session expired. Please sign in again.');
+    return request<{ message: string }>(
+      '/auth/change-password',
+      { currentPassword, newPassword },
+      session.token
+    );
+  }
+  await wait(600);
+  if (currentPassword.length < 6) throw new Error('Your current password is incorrect.');
+  return { message: 'Password changed.' };
 }

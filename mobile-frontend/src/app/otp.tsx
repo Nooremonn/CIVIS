@@ -9,7 +9,11 @@ import { saveSession } from '../services/sessionStore';
 import { colors, radius, spacing, typography } from '../theme/civis';
 
 export default function OtpScreen() {
-  const { email } = useLocalSearchParams<{ email: string }>();
+  const { email, notice, devOtp } = useLocalSearchParams<{
+    email: string;
+    notice?: string;
+    devOtp?: string;
+  }>();
   const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -33,8 +37,8 @@ export default function OtpScreen() {
   const handleResend = async () => {
     setError('');
     try {
-      await resendOtp(email ?? '');
-      setInfo('A new code has been sent.');
+      const result = await resendOtp(email ?? '');
+      setInfo(result.message ?? 'A new code has been sent.');
     } catch (e: any) {
       setError(e.message ?? 'Could not resend the code.');
     }
@@ -44,7 +48,18 @@ export default function OtpScreen() {
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
         <Text style={styles.title}>Verify your email</Text>
-        <Text style={styles.subtitle}>Enter the 6-digit code sent to {email}.</Text>
+        <Text style={styles.subtitle}>{notice ?? `Enter the 6-digit code sent to ${email}.`}</Text>
+
+        {!!devOtp && (
+          <View style={styles.devCard}>
+            <Text style={styles.devLabel}>YOUR CODE</Text>
+            <Text style={styles.devCode}>{devOtp}</Text>
+            <Text style={styles.devHint}>
+              Shown here because email delivery is off. Add EMAIL_USER and EMAIL_PASS in backend/.env
+              to get it in your inbox instead.
+            </Text>
+          </View>
+        )}
 
         <TextInput
           accessibilityLabel="Verification code"
@@ -95,4 +110,14 @@ const styles = StyleSheet.create({
   resend: { alignItems: 'center', marginTop: spacing.lg },
   link: { ...typography.body, color: colors.primary, fontWeight: '600' },
   devNote: { ...typography.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl },
+  devCard: {
+    backgroundColor: '#F0F4F8',
+    borderRadius: radius.md,
+    padding: spacing.md,
+    marginTop: spacing.md,
+    alignItems: 'center',
+  },
+  devLabel: { ...typography.caption, color: colors.textMuted, letterSpacing: 1 },
+  devCode: { fontSize: 30, fontWeight: '700', letterSpacing: 8, color: colors.primary, marginVertical: 4 },
+  devHint: { ...typography.caption, color: colors.textMuted, textAlign: 'center', lineHeight: 18 },
 });

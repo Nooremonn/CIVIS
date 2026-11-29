@@ -1,28 +1,41 @@
 const jwt = require('jsonwebtoken');
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const User = require('../models/User');
 const { attachOtp } = require('../utils/otp');
-const { sendOtpEmail } = require('../utils/mailer');
+const { sendOtpEmail, sendPasswordResetEmail } = require('../utils/mailer');
+const { isValidEmail, passwordIssues } = require('../utils/validate');
 
 const MAX_OTP_ATTEMPTS = 5;
+const otpMinutes = () => Number(process.env.OTP_EXPIRES_MINUTES) || 10;
 
 const signToken = (id) =>
   jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES_IN || '7d' });
 
 const publicUser = (u) => ({ id: u._id, name: u.name, email: u.email, phone: u.phone, isVerified: u.isVerified });
 
-// POST /auth/register  -> creates unverified user and sends OTP
+const weakPasswordMessage = (issues) => `Choose a stronger password: add ${issues.join(', ')}.`;
+
+// While no email account is configured, the code is useless in the server console only,
+// so it is also returned to the app (never in production).
+const devCode = (otp) => (process.env.NODE_ENV !== 'production' ? { devOtp: otp } : {});
+
+// POST /auth/register  -> creates unverified user and emails the OTP
 exports.register = async (req, res, next) => {
   try {
     const { name, email, password, phone } = req.body;
     if (!name || !email || !password) {
       return res.status(400).json({ message: 'name, email and password are required' });
     }
-    if (password.length < 6) {
-      return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ message: 'Enter a valid email address, like name@gmail.com.' });
+    }
+    const issues = passwordIssues(password);
+    if (issues.length > 0) {
+      return res.status(400).json({ message: weakPasswordMessage(issues), passwordIssues: issues });
     }
 
-    let user = await User.findOne({ email: email.toLowerCase() });
+    let user = await User.findOne({ email: email.trim().toLowerCase() });
     if (user && user.isVerified) {
       return res.status(409).json({ message: 'Email already registered' });
     }
@@ -37,11 +50,15 @@ exports.register = async (req, res, next) => {
 
     const otp = await attachOtp(user);
     await user.save();
-    await sendOtpEmail(user.email, otp);
+    const mail = await sendOtpEmail(user.email, otp);
 
     res.status(201).json({
-      message: 'Registered. Check your email for the 6-digit OTP.',
+      message: mail.delivered
+        ? `We emailed a 6-digit code to ${user.email}.`
+        : 'Registered. Check your email for the 6-digit OTP.',
       email: user.email,
+      mailDelivered: mail.delivered,
+      ...(mail.delivered ? {} : devCode(otp)),
     });
   } catch (err) {
     next(err);
@@ -98,8 +115,12 @@ exports.resendOtp = async (req, res, next) => {
 
     const otp = await attachOtp(user);
     await user.save();
-    await sendOtpEmail(user.email, otp);
-    res.json({ message: 'A new OTP has been sent' });
+    const mail = await sendOtpEmail(user.email, otp);
+    res.json({
+      message: mail.delivered ? `A new code was emailed to ${user.email}` : 'A new OTP has been sent',
+      mailDelivered: mail.delivered,
+      ...(mail.delivered ? {} : devCode(otp)),
+    });
   } catch (err) {
     next(err);
   }
@@ -122,6 +143,117 @@ exports.login = async (req, res, next) => {
     }
 
     res.json({ token: signToken(user._id), user: publicUser(user) });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /auth/forgot-password  { email }  -> emails a reset code
+exports.forgotPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!isValidEmail(email || '')) {
+      return res.status(400).json({ message: 'Enter a valid email address, like name@gmail.com.' });
+    }
+
+    const user = await User.findOne({ email: email.trim().toLowerCase() });
+    if (!user) return res.status(404).json({ message: 'No CIVIS account uses this email address.' });
+
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const minutes = otpMinutes();
+    user.resetOtpHash = await bcrypt.hash(otp, 8);
+    user.resetOtpExpires = new Date(Date.now() + minutes * 60 * 1000);
+    user.resetOtpAttempts = 0;
+    await user.save();
+
+    const mail = await sendPasswordResetEmail(user.email, otp);
+    res.json({
+      message: mail.delivered
+        ? `We emailed a reset code to ${user.email}.`
+        : 'Reset code generated. Check the server console for the code.',
+      email: user.email,
+      mailDelivered: mail.delivered,
+      ...(mail.delivered ? {} : devCode(otp)),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /auth/reset-password  { email, otp, password }
+exports.resetPassword = async (req, res, next) => {
+  try {
+    const { email, otp, password } = req.body;
+    if (!isValidEmail(email || '')) {
+      return res.status(400).json({ message: 'Enter a valid email address.' });
+    }
+    if (!otp || String(otp).length !== 6) {
+      return res.status(400).json({ message: 'Enter the 6-digit code from your email.' });
+    }
+    const issues = passwordIssues(password);
+    if (issues.length > 0) {
+      return res.status(400).json({ message: weakPasswordMessage(issues), passwordIssues: issues });
+    }
+
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
+      '+resetOtpHash +resetOtpExpires +resetOtpAttempts'
+    );
+    if (!user) return res.status(404).json({ message: 'No CIVIS account uses this email address.' });
+    if (!user.resetOtpHash || !user.resetOtpExpires) {
+      return res.status(400).json({ message: 'No reset code requested. Use "Forgot password" first.' });
+    }
+    if (user.resetOtpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ message: 'Too many wrong attempts. Request a new code.' });
+    }
+    if (user.resetOtpExpires < new Date()) {
+      return res.status(400).json({ message: 'That code expired. Request a new one.' });
+    }
+
+    const ok = await bcrypt.compare(String(otp), user.resetOtpHash);
+    if (!ok) {
+      user.resetOtpAttempts += 1;
+      await user.save();
+      return res.status(400).json({ message: 'Incorrect code' });
+    }
+
+    user.password = password;
+    user.isVerified = true; // proving access to the inbox also verifies the email
+    user.resetOtpHash = undefined;
+    user.resetOtpExpires = undefined;
+    user.resetOtpAttempts = 0;
+    await user.save();
+
+    res.json({ message: 'Password updated. You can log in with your new password.' });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /auth/change-password  (token)  { currentPassword, newPassword }
+exports.changePassword = async (req, res, next) => {
+  try {
+    const { currentPassword, newPassword } = req.body;
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'currentPassword and newPassword are required' });
+    }
+
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user) return res.status(401).json({ message: 'User no longer exists' });
+
+    const ok = await user.matchPassword(currentPassword);
+    if (!ok) return res.status(400).json({ message: 'Your current password is incorrect.' });
+
+    if (currentPassword === newPassword) {
+      return res.status(400).json({ message: 'Choose a password you have not used before.' });
+    }
+    const issues = passwordIssues(newPassword);
+    if (issues.length > 0) {
+      return res.status(400).json({ message: weakPasswordMessage(issues), passwordIssues: issues });
+    }
+
+    user.password = newPassword;
+    await user.save();
+    res.json({ message: 'Password changed.' });
   } catch (err) {
     next(err);
   }

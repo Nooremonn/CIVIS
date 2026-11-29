@@ -96,7 +96,15 @@ export default function HomeScreen() {
 
       {/* Top header card */}
       <View style={[styles.header, { top: insets.top + spacing.sm }]}>
-        <View style={{ flex: 1 }}>
+        <Pressable
+          onPress={() => router.push('/profile')}
+          accessibilityRole="button"
+          accessibilityLabel="Open profile"
+          style={styles.profileBtn}
+        >
+          <Text style={styles.profileText}>{(firstName || 'C').charAt(0).toUpperCase()}</Text>
+        </Pressable>
+        <View style={{ flex: 1, marginLeft: spacing.sm }}>
           <Text style={styles.greeting}>{firstName ? `Hello, ${firstName}` : 'Hello'}</Text>
           <Text style={styles.headerSub}>
             {locating
@@ -108,14 +116,14 @@ export default function HomeScreen() {
               : `${open} open ${open === 1 ? 'report' : 'reports'}`}
           </Text>
         </View>
-        {locating && <ActivityIndicator color={colors.primary} style={{ marginRight: spacing.sm }} />}
+        {locating && <ActivityIndicator color={colors.primary} />}
         <Pressable
-          onPress={() => router.push('/profile')}
+          onPress={() => router.push('/settings')}
           accessibilityRole="button"
-          accessibilityLabel="Open profile"
-          style={styles.profileBtn}
+          accessibilityLabel="Open settings"
+          style={styles.settingsBtn}
         >
-          <Text style={styles.profileText}>{(firstName || 'C').charAt(0).toUpperCase()}</Text>
+          <Text style={styles.settingsText}>⚙</Text>
         </Pressable>
       </View>
 
@@ -186,6 +194,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   profileText: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  settingsBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    marginLeft: spacing.sm,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  settingsText: { fontSize: 20, color: colors.primary },
   banner: {
     position: 'absolute',
     left: spacing.md,

@@ -14,6 +14,11 @@ const userSchema = new mongoose.Schema(
     otpExpires: { type: Date, select: false },
     otpAttempts: { type: Number, default: 0, select: false },
 
+    // --- password reset OTP (kept separate from the signup OTP) ---
+    resetOtpHash: { type: String, select: false },
+    resetOtpExpires: { type: Date, select: false },
+    resetOtpAttempts: { type: Number, default: 0, select: false },
+
     fcmToken: { type: String },
     lastKnownLocation: {
       type: { type: String, enum: ['Point'] },

@@ -1,3 +1,5 @@
+const fs = require('fs');
+const path = require('path');
 const mongoose = require('mongoose');
 
 let memoryServer = null;
@@ -5,13 +7,18 @@ let memoryServer = null;
 const connect = (uri) =>
   mongoose.connect(uri, { serverSelectionTimeoutMS: 8000 });
 
-// Starts a throwaway MongoDB in this process so the demo runs with zero setup.
-// Data lives only while the server is running. Set MONGO_URI to use a real database.
+// A throwaway MongoDB that keeps its files on disk, so accounts and reports survive
+// restarts while you demo. Set MONGO_URI to use a real database instead.
 const startInMemory = async () => {
   const { MongoMemoryServer } = require('mongodb-memory-server');
-  memoryServer = await MongoMemoryServer.create();
+  const dataDir = process.env.MONGO_DATA_DIR || path.join(__dirname, '..', '..', '.data', 'mongo');
+  fs.mkdirSync(dataDir, { recursive: true });
+
+  memoryServer = await MongoMemoryServer.create({
+    instance: { dbPath: dataDir, storageEngine: 'wiredTiger' },
+  });
   await connect(memoryServer.getUri());
-  console.log('In-memory MongoDB started (demo mode - data resets when the server stops)');
+  console.log(`Local MongoDB started (data kept in ${dataDir})`);
 };
 
 const connectDB = async () => {
@@ -25,16 +32,16 @@ const connectDB = async () => {
     } catch (err) {
       console.error('MongoDB connection failed:', err.message);
       if (process.env.IN_MEMORY_DB === 'false') process.exit(1);
-      console.warn('Falling back to an in-memory database (demo mode).');
+      console.warn('Falling back to the local database.');
     }
   } else {
-    console.warn('MONGO_URI is not set - starting an in-memory database (demo mode).');
+    console.warn('MONGO_URI is not set - using the local on-disk database.');
   }
 
   try {
     await startInMemory();
   } catch (err) {
-    console.error('Could not start the in-memory database:', err.message);
+    console.error('Could not start the local database:', err.message);
     console.error('Set MONGO_URI in backend/.env to a real MongoDB (local install or Atlas) and restart.');
     process.exit(1);
   }

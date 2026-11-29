@@ -19,7 +19,13 @@ app.use(morgan('dev'));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 app.get('/', (req, res) => res.json({ message: 'CIVIS API is running' }));
-app.get('/health', (req, res) => res.json({ status: 'ok', aiMock: process.env.AI_MOCK === 'true' }));
+app.get('/health', (req, res) =>
+  res.json({
+    status: 'ok',
+    aiMock: process.env.AI_MOCK === 'true',
+    email: require('./utils/mailer').mailStatus(),
+  })
+);
 
 app.use('/auth', authRoutes);
 app.use('/users', userRoutes);

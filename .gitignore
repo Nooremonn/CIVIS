@@ -12,3 +12,9 @@ ai-service/models/*.pt
 node_modules/
 uploads/*
 !uploads/.gitkeep
+# local database files
+.data/
+
+# runtime logs
+*.log
+qr-expo-go.png
