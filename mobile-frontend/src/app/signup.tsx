@@ -97,7 +97,8 @@ export default function SignupScreen() {
             <CivisTextField
               label="Full name"
               placeholder="alikhan"
-              autoCapitalize="words"
+              autoCapitalize="none"
+              autoCorrect={false}
               value={fullName}
               onChangeText={setFullName}
               error={nameError}
