@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { loadSession } from '../services/sessionStore';
 import { radius, spacing } from '../theme/civis';
@@ -46,20 +45,8 @@ export default function WelcomeScreen() {
           showsVerticalScrollIndicator={false}
           bounces={false}
         >
-          {/* Header: name, account */}
-          <View style={styles.header}>
-            <View style={styles.headerSpacer} />
-
-
-            <Pressable
-              onPress={() => router.push('/login')}
-              accessibilityRole="button"
-              accessibilityLabel="Sign in"
-              style={({ pressed }) => [styles.headerAction, pressed && styles.pressed]}
-            >
-              <Ionicons name="person" size={20} color={colors.onPrimary} />
-            </Pressable>
-          </View>
+          {/* Header spacer */}
+          <View style={styles.headerSpacer} />
 
           {/* Name + tagline */}
           <View style={styles.nameBlock}>
