@@ -61,22 +61,9 @@ export default function WelcomeScreen() {
             </Pressable>
           </View>
 
-          {/* Hero emblem: fixed in place, no motion */}
-          <View style={styles.hero}>
-            <LinearGradient
-              colors={RING as [string, string, ...string[]]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={styles.ring}
-            >
-              <View style={styles.ringInner}>
-                <Image source={LOGO} style={styles.heroLogo} resizeMode="contain" />
-              </View>
-            </LinearGradient>
-          </View>
-
           {/* Name + tagline */}
           <View style={styles.nameBlock}>
+            <Image source={LOGO} style={styles.nameLogo} resizeMode="contain" />
             <Text style={styles.wordmark}>CIVIS</Text>
             <Text style={styles.title}>Citizen Reporter</Text>
             <Text style={styles.tagline}>Report it. Track it. Watch it get fixed.</Text>
@@ -123,7 +110,7 @@ const makeStyles = (colors: Palette, isDark: boolean) =>
       paddingHorizontal: spacing.lg,
       paddingTop: spacing.sm,
       paddingBottom: spacing.lg,
-      justifyContent: 'space-between',
+      justifyContent: 'center',
     },
 
     // Soft washes of the emblem's own colours behind the card
@@ -180,9 +167,10 @@ const makeStyles = (colors: Palette, isDark: boolean) =>
     heroLogo: { width: 200, height: 200 },
 
     nameBlock: { alignItems: 'center' },
-    wordmark: { fontSize: 40, fontWeight: '800', letterSpacing: 8, color: colors.primary, marginBottom: 4 },
-    title: { fontSize: 31, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
-    tagline: { fontSize: 14, fontWeight: '600', color: colors.textMuted, marginTop: 6 },
+    nameLogo: { width: 96, height: 96, marginBottom: spacing.sm },
+    wordmark: { fontSize: 44, fontWeight: '800', letterSpacing: 8, color: colors.primary, marginBottom: spacing.sm },
+    title: { fontSize: 14, fontWeight: '600', color: colors.textMuted, letterSpacing: 0.5 },
+    tagline: { fontSize: 14, fontWeight: '600', color: colors.textMuted, marginTop: spacing.md },
 
     ctaBlock: { marginTop: spacing.lg },
     ctaWrap: { borderRadius: radius.pill, overflow: 'hidden' },
