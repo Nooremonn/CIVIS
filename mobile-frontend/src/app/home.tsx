@@ -113,15 +113,7 @@ export default function HomeScreen() {
         </View>
 
         <View style={styles.headerRow}>
-          <Pressable
-            onPress={() => router.push('/profile')}
-            accessibilityRole="button"
-            accessibilityLabel="Open profile"
-            style={styles.profileBtn}
-          >
-            <Text style={styles.profileText}>{(firstName || 'C').charAt(0).toUpperCase()}</Text>
-          </Pressable>
-          <View style={{ flex: 1, marginLeft: spacing.sm }}>
+          <View style={{ flex: 1 }}>
             <Text style={styles.greeting}>{firstName ? `Hello, ${firstName}` : 'Hello'}</Text>
             <Text style={styles.headerSub}>
               {locating
