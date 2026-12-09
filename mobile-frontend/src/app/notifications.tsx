@@ -20,14 +20,6 @@ import {
 import { radius, spacing, typography } from '../theme/civis';
 import { useThemeColors, type Palette } from '../theme/theme';
 
-const ICONS: Record<AppNotification['type'], string> = {
-  welcome: '🎉',
-  login: '🔐',
-  report: '📸',
-  status: '🔄',
-  account: '🔒',
-};
-
 // Nothing here is hardcoded: every row is written by the server when a real event
 // happens on the account (sign in, report submitted, status moved, account change).
 export default function NotificationsScreen() {
@@ -88,8 +80,7 @@ export default function NotificationsScreen() {
           ListHeaderComponent={error ? <Text style={styles.error}>{error}</Text> : undefined}
           ListEmptyComponent={
             <View style={styles.empty}>
-              <Text style={styles.emptyIcon}>🔔</Text>
-              <Text style={styles.emptyTitle}>Nothing yet</Text>
+                <Text style={styles.emptyTitle}>Nothing yet</Text>
               <Text style={styles.emptyBody}>
                 Sign in, submit a hazard report or change your account and it will appear here straight away.
               </Text>
@@ -104,9 +95,6 @@ export default function NotificationsScreen() {
               disabled={!item.reportId}
               style={({ pressed }) => [styles.card, pressed && item.reportId ? styles.pressed : null]}
             >
-              <View style={styles.iconWrap}>
-                <Text style={styles.icon}>{ICONS[item.type] ?? '🔔'}</Text>
-              </View>
               <View style={{ flex: 1 }}>
                 <Text style={styles.cardTitle}>{item.title}</Text>
                 {!!item.body && <Text style={styles.cardBody}>{item.body}</Text>}
