@@ -96,7 +96,7 @@ export default function SignupScreen() {
           <View style={{ marginTop: spacing.lg }}>
             <CivisTextField
               label="Full name"
-              placeholder="Ali Khan"
+              placeholder="AliKhan"
               autoCapitalize="words"
               value={fullName}
               onChangeText={setFullName}
