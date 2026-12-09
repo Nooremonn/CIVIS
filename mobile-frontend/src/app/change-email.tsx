@@ -101,7 +101,7 @@ export default function ChangeEmailScreen() {
               <View style={{ marginTop: spacing.lg }}>
                 <CivisTextField
                   label="New email address"
-                  placeholder="Aimenkhan08@gmail.com"
+                  placeholder="alikhan08@gmial.com"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}

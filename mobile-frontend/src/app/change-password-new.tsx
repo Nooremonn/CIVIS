@@ -92,7 +92,7 @@ export default function ChangePasswordNewScreen() {
           <View style={{ marginTop: spacing.md }}>
             <CivisTextField
               label="New password"
-              placeholder="Aimenkhan@08"
+              placeholder=""
               secureTextEntry={!show}
               autoCapitalize="none"
               autoCorrect={false}

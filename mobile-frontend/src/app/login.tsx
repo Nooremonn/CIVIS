@@ -63,7 +63,7 @@ export default function LoginScreen() {
           <View style={{ marginTop: spacing.lg }}>
             <CivisTextField
               label="Email"
-              placeholder=""
+              placeholder="alikhan08@gmial.com"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}

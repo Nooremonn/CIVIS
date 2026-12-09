@@ -62,7 +62,7 @@ export default function ForgotPasswordScreen() {
           <View style={{ marginTop: spacing.lg }}>
             <CivisTextField
               label="Email"
-              placeholder="Aimenkhan08@gmail.com"
+              placeholder="alikhan08@gmial.com"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}

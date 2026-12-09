@@ -96,7 +96,7 @@ export default function SignupScreen() {
           <View style={{ marginTop: spacing.lg }}>
             <CivisTextField
               label="Full name"
-              placeholder="AliKhan"
+              placeholder="alikhan"
               autoCapitalize="words"
               value={fullName}
               onChangeText={setFullName}
@@ -104,7 +104,7 @@ export default function SignupScreen() {
             />
             <CivisTextField
               label="Email"
-              placeholder=""
+              placeholder="alikhan08@gmial.com"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
