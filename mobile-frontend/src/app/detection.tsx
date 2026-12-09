@@ -115,30 +115,29 @@ export default function DetectionScreen() {
         ) : result ? (
           <View style={styles.card}>
             <Text style={styles.cardLabel}>Detected</Text>
-            <Text style={styles.hazardTitle}>{HAZARD_LABELS[result.hazardClass]}</Text>
-            <Text style={styles.muted}>Confidence: {Math.round(result.confidence * 100)}%</Text>
+            {reportable ? (
+              <>
+                <Text style={styles.hazardTitle}>{HAZARD_LABELS[result.hazardClass]}</Text>
+                <Text style={styles.muted}>Confidence: {Math.round(result.confidence * 100)}%</Text>
 
-            {!!result.severity && (
-              <View style={styles.severityRow}>
-                <Text style={styles.muted}>AI severity</Text>
-                <View
-                  style={[styles.severityChip, { backgroundColor: SEVERITY_COLORS[result.severity] }]}
-                >
-                  <Text style={styles.severityText}>{SEVERITY_LABELS[result.severity]}</Text>
-                </View>
-              </View>
+                {!!result.severity && (
+                  <View style={styles.severityRow}>
+                    <Text style={styles.muted}>AI severity</Text>
+                    <View
+                      style={[styles.severityChip, { backgroundColor: SEVERITY_COLORS[result.severity] }]}
+                    >
+                      <Text style={styles.severityText}>{SEVERITY_LABELS[result.severity]}</Text>
+                    </View>
+                  </View>
+                )}
+              </>
+            ) : (
+              <Text style={styles.hazardTitle}>No hazard occurred</Text>
             )}
 
             {IS_MOCK_AI && (
               <Text style={styles.mockNote}>
                 Demo mode: this result is simulated, not from the real AI model.
-              </Text>
-            )}
-
-            {!reportable && (
-              <Text style={styles.warn}>
-                No reportable hazard was detected in this photo. Please retake the photo so the hazard is
-                clearly visible.
               </Text>
             )}
           </View>
