@@ -25,7 +25,11 @@ BASE_SEVERITY = {
 LEVELS = ["low", "medium", "high"]
 LARGE_AREA_RATIO = 0.15       # box covers >15% of the frame -> bump severity; tune later
 DEFAULT_CONF = 0.25
-CLASS_CONF = {}               # per-class overrides, e.g. {"manhole_loose": 0.45}
+CLASS_CONF = {
+    "streetlight_broken": 0.75,   # face-in-scarf scored 0.70; costs the 0.47 real lamp
+    "manhole_open": 0.40,
+    "manhole_loose": 0.40,
+}               # per-class overrides, e.g. {"manhole_loose": 0.45}
 
 
 def severity(cls, area_ratio):
@@ -80,6 +84,8 @@ async def detect(photo: UploadFile = File(...)):
 
     if detections:   # only manhole_good / streetlight_working found
         top = max(detections, key=lambda d: d["conf"])
-        return reply(False, top["cls"], top["conf"], None, top["box"])
+        out = reply(False)                # hazardType and confidence stay null
+        out["detectedClass"] = top["cls"] # kept for debugging only
+        return out
 
     return reply(False)
