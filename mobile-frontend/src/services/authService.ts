@@ -122,6 +122,19 @@ export async function forgotPassword(email: string): Promise<MailResult> {
   return { message: `Reset code sent to ${email}`, email, mailDelivered: false };
 }
 
+// Checks the emailed reset code before the new-password screen is shown.
+export async function verifyResetOtp(
+  email: string,
+  otp: string
+): Promise<{ message: string; email: string }> {
+  if (!USE_MOCKS) {
+    return request<{ message: string; email: string }>('/auth/verify-reset-otp', { email, otp });
+  }
+  await wait(600);
+  if (otp !== MOCK_OTP) throw new Error('Incorrect code');
+  return { message: 'Code verified.', email };
+}
+
 export async function resetPassword(
   email: string,
   otp: string,
@@ -135,8 +148,42 @@ export async function resetPassword(
   return { message: 'Password updated. You can log in now.' };
 }
 
+// Step 1: a 6-digit code goes to the signed-in address.
+export async function requestPasswordChangeOtp(): Promise<MailResult> {
+  if (!USE_MOCKS) {
+    const session = await loadSession();
+    if (!session?.token) throw new Error('Your session expired. Please sign in again.');
+    return request<MailResult>('/auth/change-password/request', {}, session.token);
+  }
+  await wait(600);
+  const session = await loadSession();
+  return {
+    message: `Code sent to ${session?.email ?? 'your email'}`,
+    email: session?.email ?? '',
+    mailDelivered: false,
+    devOtp: MOCK_OTP,
+  };
+}
+
+// Step 2: the code is checked before the app shows the new-password screen.
+export async function verifyPasswordChangeOtp(otp: string): Promise<{ message: string; email: string }> {
+  if (!USE_MOCKS) {
+    const session = await loadSession();
+    if (!session?.token) throw new Error('Your session expired. Please sign in again.');
+    return request<{ message: string; email: string }>(
+      '/auth/change-password/verify',
+      { otp },
+      session.token
+    );
+  }
+  await wait(600);
+  if (otp !== MOCK_OTP) throw new Error('Incorrect code');
+  return { message: 'Code verified.', email: (await loadSession())?.email ?? '' };
+}
+
+// Step 3: the verified code plus the new password.
 export async function changePassword(
-  currentPassword: string,
+  otp: string,
   newPassword: string
 ): Promise<{ message: string }> {
   if (!USE_MOCKS) {
@@ -144,12 +191,12 @@ export async function changePassword(
     if (!session?.token) throw new Error('Your session expired. Please sign in again.');
     return request<{ message: string }>(
       '/auth/change-password',
-      { currentPassword, newPassword },
+      { otp, newPassword },
       session.token
     );
   }
   await wait(600);
-  if (currentPassword.length < 6) throw new Error('Your current password is incorrect.');
+  if (otp !== MOCK_OTP) throw new Error('Incorrect code');
   return { message: 'Password changed.' };
 }
 

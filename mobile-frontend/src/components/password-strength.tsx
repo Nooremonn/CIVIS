@@ -1,10 +1,14 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../theme/civis';
+import { radius, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 import { passwordStrength } from '../utils/validation';
 
 const SEGMENTS = 4;
 
 export function PasswordStrength({ password }: { password: string }) {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   if (!password) return null;
 
   const { label, color, score, problems, isStrong } = passwordStrength(password);
@@ -37,7 +41,8 @@ export function PasswordStrength({ password }: { password: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   wrapper: { marginTop: -spacing.sm, marginBottom: spacing.md },
   barRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   segment: { flex: 1, height: 6, borderRadius: radius.pill },

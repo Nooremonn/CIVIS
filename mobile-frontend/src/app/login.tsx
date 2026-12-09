@@ -1,15 +1,20 @@
-import { useState } from 'react';
+import { useMemo, useState  } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
+import { CivisHeader } from '../components/civis-header';
 import { CivisTextField } from '../components/civis-text-field';
 import { login } from '../services/authService';
 import { saveSession } from '../services/sessionStore';
-import { colors, spacing, typography } from '../theme/civis';
-import { isValidEmail } from '../utils/validation';
+import { spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
+import { EMAIL_ERROR, isValidEmail } from '../utils/validation';
 
 export default function LoginScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -26,7 +31,7 @@ export default function LoginScreen() {
     const cleanEmail = email.trim().toLowerCase();
     let invalid = false;
     if (!isValidEmail(cleanEmail)) {
-      setEmailError('Enter a valid email, like name@gmail.com.');
+      setEmailError(EMAIL_ERROR);
       invalid = true;
     }
     if (password.length < 1) {
@@ -51,23 +56,24 @@ export default function LoginScreen() {
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+          <CivisHeader showBack={false} style={{ paddingHorizontal: 0, marginBottom: spacing.md }} />
           <Text style={styles.title}>Welcome back</Text>
           <Text style={styles.subtitle}>Log in to report and track civic hazards.</Text>
 
           <View style={{ marginTop: spacing.lg }}>
             <CivisTextField
               label="Email"
-              placeholder="name@gmail.com"
+              placeholder="alikhan22@gmail.com"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
               value={email}
               onChangeText={setEmail}
+              onBlur={() => setEmailError(email && !isValidEmail(email) ? EMAIL_ERROR : '')}
               error={emailError}
             />
             <CivisTextField
               label="Password"
-              placeholder="Enter your password"
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               value={password}
@@ -102,7 +108,8 @@ export default function LoginScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.lg, flexGrow: 1, justifyContent: 'center' },
   title: { ...typography.title, color: colors.text },

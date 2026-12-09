@@ -1,13 +1,18 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useEffect, useState  } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
+import { CivisHeader } from '../components/civis-header';
 import { clearSession, loadSession } from '../services/sessionStore';
-import { colors, radius, spacing, typography } from '../theme/civis';
+import { radius, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 import { User } from '../types/auth';
 
 export default function ProfileScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
@@ -24,12 +29,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} accessibilityLabel="Go back" style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
-        <Text style={styles.title}>Profile</Text>
-      </View>
+      <CivisHeader title="Profile" />
 
       <View style={styles.content}>
         <View style={styles.avatar}>
@@ -59,7 +59,8 @@ export default function ProfileScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
   back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
   title: { ...typography.heading, color: colors.text, marginLeft: spacing.xs },
   content: { flex: 1, alignItems: 'center', padding: spacing.lg },
   avatar: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#fff', fontSize: 42, fontWeight: '700' },
+  avatarText: { color: colors.onPrimary, fontSize: 42, fontWeight: '700' },
   name: { ...typography.heading, color: colors.text, marginTop: spacing.md },
   phone: { ...typography.body, color: colors.textMuted, marginTop: 2 },
   card: { alignSelf: 'stretch', backgroundColor: colors.surface, borderRadius: radius.lg, marginTop: spacing.lg, borderWidth: 1, borderColor: colors.border },

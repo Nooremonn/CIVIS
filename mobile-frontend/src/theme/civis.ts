@@ -1,20 +1,7 @@
-export const colors = {
-  primary: '#1B2735',
-  primaryDark: '#0F1822',
-  steel: '#4A6984',
-  accent: '#008080',
-  background: '#F7F7F5',
-  surface: '#FFFFFF',
-  text: '#1A1C1B',
-  textMuted: '#5B6068',
-  border: '#D1D5DB',
-  success: '#2E7D32',
-  warning: '#D98E04',
-  danger: '#BA1A1A',
-  statusPending: '#D98E04',
-  statusInProgress: '#4A6984',
-  statusResolved: '#2E7D32',
-};
+import { lightPalette } from './theme';
+
+/** Light palette kept for non-themed helpers; screens read the live palette from useThemeColors(). */
+export const colors = lightPalette;
 
 export const spacing = { xs: 4, sm: 8, md: 16, lg: 24, xl: 32 };
 

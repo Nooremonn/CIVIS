@@ -1,13 +1,20 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
-import { colors, spacing, typography } from '../theme/civis';
+import { CivisHeader } from '../components/civis-header';
+import { spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 
 export default function SubmittedScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const { id } = useLocalSearchParams<{ id: string }>();
   return (
     <SafeAreaView style={styles.container}>
+      <CivisHeader />
       <View style={styles.center}>
         <View style={styles.check}>
           <Text style={styles.checkText}>✓</Text>
@@ -30,7 +37,8 @@ export default function SubmittedScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: spacing.lg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   check: {
@@ -42,7 +50,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.lg,
   },
-  checkText: { color: '#fff', fontSize: 52, fontWeight: '700' },
+  checkText: { color: colors.onPrimary, fontSize: 52, fontWeight: '700' },
   title: { ...typography.title, color: colors.text },
   body: { ...typography.body, color: colors.textMuted, textAlign: 'center', marginTop: spacing.sm, lineHeight: 24 },
   footer: { paddingBottom: spacing.md },

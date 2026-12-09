@@ -1,13 +1,20 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
-import { colors, radius, spacing, typography } from '../theme/civis';
+import { CivisHeader } from '../components/civis-header';
+import { radius, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 
 // STATIC MOCK CONTENT: later this will be triggered by real location + nearby reports.
 export default function ProximityAlertScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   return (
     <SafeAreaView style={styles.container}>
+      <CivisHeader />
       <View style={styles.center}>
         <View style={styles.icon}>
           <Text style={{ fontSize: 48 }}>⚠️</Text>
@@ -25,7 +32,8 @@ export default function ProximityAlertScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background, padding: spacing.lg },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   icon: { width: 104, height: 104, borderRadius: 52, backgroundColor: '#FEF3C7', alignItems: 'center', justifyContent: 'center', marginBottom: spacing.lg },

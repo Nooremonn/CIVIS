@@ -1,12 +1,56 @@
+const fs = require('fs');
+const path = require('path');
 const nodemailer = require('nodemailer');
 
-const mailConfigured = () => Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+const ENV_PATH = path.join(__dirname, '..', '..', '.env');
+const HINT = 'Set BREVO_API_KEY (or EMAIL_USER + EMAIL_PASS) in backend/.env to deliver it by email.';
 
-const mailStatus = () => ({
-  configured: mailConfigured(),
-  sender: process.env.EMAIL_USER || null,
-  transport: process.env.SMTP_HOST ? `${process.env.SMTP_HOST}:${process.env.SMTP_PORT || 587}` : process.env.EMAIL_SERVICE || 'gmail',
-});
+// Credentials are often added while the API is already running, so anything still
+// empty is filled from backend/.env before use. Real environment values win.
+function fillFromEnvFile() {
+  let text;
+  try {
+    text = fs.readFileSync(ENV_PATH, 'utf8');
+  } catch {
+    return;
+  }
+  for (const line of text.split(/\r?\n/)) {
+    const match = /^\s*([A-Za-z0-9_]+)\s*=\s*(.*)$/.exec(line);
+    if (!match) continue;
+    const key = match[1];
+    if (!/^(EMAIL_|SMTP_|MAIL_|BREVO_)/.test(key)) continue;
+    const raw = match[2].trim();
+    const quoted =
+      (raw.startsWith('"') && raw.endsWith('"')) || (raw.startsWith("'") && raw.endsWith("'"));
+    const value = quoted ? raw.slice(1, -1) : raw;
+    if (value && !process.env[key]) process.env[key] = value;
+  }
+}
+
+// An xkeysib- key means Brevo's HTTP API, which needs no SMTP login.
+const useBrevoApi = () => {
+  fillFromEnvFile();
+  return Boolean(process.env.BREVO_API_KEY);
+};
+
+const mailConfigured = () => {
+  if (useBrevoApi()) return true;
+  return Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+};
+
+const mailStatus = () => {
+  const brevo = useBrevoApi();
+  const smtp = Boolean(process.env.EMAIL_USER && process.env.EMAIL_PASS);
+  return {
+    configured: brevo || smtp,
+    sender: process.env.MAIL_FROM || process.env.EMAIL_USER || null,
+    transport: brevo
+      ? 'brevo-api'
+      : process.env.SMTP_HOST
+        ? `${process.env.SMTP_HOST}:${process.env.SMTP_PORT || 587}`
+        : process.env.EMAIL_SERVICE || 'gmail',
+  };
+};
 
 // Gmail by default (EMAIL_PASS must be an App Password), or any SMTP server via SMTP_HOST.
 function createTransport() {
@@ -20,6 +64,42 @@ function createTransport() {
     });
   }
   return nodemailer.createTransport({ service: process.env.EMAIL_SERVICE || 'gmail', auth });
+}
+
+// "CIVIS" <me@example.com>  ->  { name: 'CIVIS', email: 'me@example.com' }
+function senderFrom() {
+  const value = (process.env.MAIL_FROM || process.env.EMAIL_USER || '').trim();
+  const match = /^"?([^"<]*?)"?\s*<\s*([^>]+)\s*>$/.exec(value);
+  if (match) return { name: match[1].trim() || 'CIVIS', email: match[2].trim() };
+  return { name: 'CIVIS', email: value };
+}
+
+async function sendViaBrevoApi(to, subject, text, html) {
+  const sender = senderFrom();
+  if (!sender.email) throw new Error('MAIL_FROM is empty, so there is no sender address');
+  const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: {
+      'api-key': process.env.BREVO_API_KEY,
+      'content-type': 'application/json',
+      accept: 'application/json',
+    },
+    body: JSON.stringify({ sender, to: [{ email: to }], subject, textContent: text, htmlContent: html }),
+  });
+  const body = await res.text();
+  if (!res.ok) {
+    let detail = body.slice(0, 200);
+    try {
+      const parsed = JSON.parse(body);
+      if (parsed.message) detail = parsed.message;
+    } catch {}
+    throw new Error(`Brevo API ${res.status}: ${detail}`);
+  }
+  try {
+    return JSON.parse(body).messageId;
+  } catch {
+    return undefined;
+  }
 }
 
 const from = () => process.env.MAIL_FROM || `"CIVIS" <${process.env.EMAIL_USER}>`;
@@ -43,13 +123,18 @@ async function send(to, subject, text, html, kind, code, link) {
   if (!mailConfigured()) {
     console.log(`\n[DEV MODE] ${kind} for ${to}: ${code}`);
     if (link) console.log(`[DEV MODE] link: ${link}`);
-    console.log('          Set EMAIL_USER and EMAIL_PASS in backend/.env to deliver it by email.\n');
-    return { delivered: false, reason: 'EMAIL_USER / EMAIL_PASS are not set' };
+    console.log(`          ${HINT}\n`);
+    return { delivered: false, reason: 'No mail credentials are set in backend/.env' };
   }
   try {
+    if (useBrevoApi()) {
+      const messageId = await sendViaBrevoApi(to, subject, text, html);
+      console.log(`[mail] ${kind} sent to ${to} via Brevo API (${messageId || 'accepted'})`);
+      return { delivered: true, messageId, transport: 'brevo-api' };
+    }
     const info = await createTransport().sendMail({ from: from(), to, subject, text, html });
     console.log(`[mail] ${kind} sent to ${to} (${info.messageId})`);
-    return { delivered: true, messageId: info.messageId };
+    return { delivered: true, messageId: info.messageId, transport: 'smtp' };
   } catch (err) {
     // Never fail signup because the mail server refused: report it and fall back to the code.
     console.error(`[mail] could not send ${kind} to ${to}: ${err.message}`);
@@ -57,9 +142,16 @@ async function send(to, subject, text, html, kind, code, link) {
   }
 }
 
-// Checks the SMTP login at boot so a wrong App Password shows up immediately.
+// Checks the credentials up front so a bad key shows up immediately.
 async function verifyTransport() {
   if (!mailConfigured()) return false;
+  if (useBrevoApi()) {
+    const res = await fetch('https://api.brevo.com/v3/account', {
+      headers: { 'api-key': process.env.BREVO_API_KEY, accept: 'application/json' },
+    });
+    if (!res.ok) throw new Error(`Brevo API ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return true;
+  }
   await createTransport().verify();
   return true;
 }
@@ -119,6 +211,24 @@ exports.sendEmailChangeEmail = async (to, otp, currentEmail) => {
       footer: 'Enter this code in the app to finish the change. Until you confirm, the old address stays active.',
     }),
     'email change OTP',
+    otp
+  );
+};
+
+// Code sent to the signed-in address before a password change.
+exports.sendPasswordChangeEmail = async (to, otp) => {
+  const minutes = Number(process.env.OTP_EXPIRES_MINUTES) || 10;
+  return send(
+    to,
+    'Confirm your CIVIS password change',
+    `Your CIVIS password change code is ${otp}. It expires in ${minutes} minutes.`,
+    template({
+      heading: 'Confirm your password change',
+      intro: `Enter the code below in the CIVIS app to confirm it is you. It expires in ${minutes} minutes.`,
+      code: otp,
+      footer: 'Your password stays the same until you enter this code and choose a new one.',
+    }),
+    'password change OTP',
     otp
   );
 };

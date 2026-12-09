@@ -3,9 +3,15 @@ const bcrypt = require('bcryptjs');
 const crypto = require('crypto');
 const User = require('../models/User');
 const { attachOtp } = require('../utils/otp');
-const { sendOtpEmail, sendPasswordResetEmail, sendEmailChangeEmail } = require('../utils/mailer');
+const {
+  sendOtpEmail,
+  sendPasswordResetEmail,
+  sendEmailChangeEmail,
+  sendPasswordChangeEmail,
+} = require('../utils/mailer');
 const { isValidEmail, passwordIssues } = require('../utils/validate');
 const { signResetToken } = require('../utils/resetToken');
+const { notify } = require('../utils/notify');
 
 const MAX_OTP_ATTEMPTS = 5;
 const otpMinutes = () => Number(process.env.OTP_EXPIRES_MINUTES) || 10;
@@ -29,7 +35,7 @@ exports.register = async (req, res, next) => {
       return res.status(400).json({ message: 'name, email and password are required' });
     }
     if (!isValidEmail(email)) {
-      return res.status(400).json({ message: 'Enter a valid email address, like name@gmail.com.' });
+      return res.status(400).json({ message: 'Add a correct email address, like name@gmail.com.' });
     }
     const issues = passwordIssues(password);
     if (issues.length > 0) {
@@ -98,6 +104,12 @@ exports.verifyOtp = async (req, res, next) => {
     user.otpAttempts = 0;
     await user.save();
 
+    notify(user._id, {
+      type: 'welcome',
+      title: 'Welcome to CIVIS',
+      body: 'Your email is verified. Report a hazard and it goes straight to the right department.',
+    });
+
     res.json({ message: 'Email verified', token: signToken(user._id), user: publicUser(user) });
   } catch (err) {
     next(err);
@@ -134,6 +146,9 @@ exports.login = async (req, res, next) => {
     if (!email || !password) {
       return res.status(400).json({ message: 'email and password are required' });
     }
+    if (!isValidEmail(email)) {
+      return res.status(400).json({ message: 'Add a correct email address, like name@gmail.com.' });
+    }
 
     const user = await User.findOne({ email: email.toLowerCase() }).select('+password');
     if (!user || !(await user.matchPassword(password))) {
@@ -142,6 +157,12 @@ exports.login = async (req, res, next) => {
     if (!user.isVerified) {
       return res.status(403).json({ message: 'Email not verified. Please verify your OTP.' });
     }
+
+    notify(user._id, {
+      type: 'login',
+      title: 'New sign-in',
+      body: 'You signed in to your CIVIS account. If this was not you, change your password now.',
+    });
 
     res.json({ token: signToken(user._id), user: publicUser(user) });
   } catch (err) {
@@ -154,7 +175,7 @@ exports.forgotPassword = async (req, res, next) => {
   try {
     const { email } = req.body;
     if (!isValidEmail(email || '')) {
-      return res.status(400).json({ message: 'Enter a valid email address, like name@gmail.com.' });
+      return res.status(400).json({ message: 'Add a correct email address, like name@gmail.com.' });
     }
 
     const user = await User.findOne({ email: email.trim().toLowerCase() });
@@ -180,6 +201,44 @@ exports.forgotPassword = async (req, res, next) => {
       mailDelivered: mail.delivered,
       ...(mail.delivered ? {} : { ...devCode(otp), devResetLink: link }),
     });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /auth/verify-reset-otp  { email, otp }  -> step before the new-password screen
+exports.verifyResetOtp = async (req, res, next) => {
+  try {
+    const { email, otp } = req.body;
+    if (!isValidEmail(email || '')) {
+      return res.status(400).json({ message: 'Enter a valid email address.' });
+    }
+    if (!otp || String(otp).length !== 6) {
+      return res.status(400).json({ message: 'Enter the 6-digit code from your email.' });
+    }
+
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select(
+      '+resetOtpHash +resetOtpExpires +resetOtpAttempts'
+    );
+    if (!user) return res.status(404).json({ message: 'No CIVIS account uses this email address.' });
+    if (!user.resetOtpHash || !user.resetOtpExpires) {
+      return res.status(400).json({ message: 'No reset code requested. Use "Forgot password" first.' });
+    }
+    if (user.resetOtpAttempts >= MAX_OTP_ATTEMPTS) {
+      return res.status(429).json({ message: 'Too many wrong attempts. Request a new code.' });
+    }
+    if (user.resetOtpExpires < new Date()) {
+      return res.status(400).json({ message: 'That code expired. Request a new one.' });
+    }
+
+    const ok = await bcrypt.compare(String(otp), user.resetOtpHash);
+    if (!ok) {
+      user.resetOtpAttempts += 1;
+      await user.save();
+      return res.status(400).json({ message: 'Incorrect code' });
+    }
+
+    res.json({ message: 'Code verified. Choose your new password.', email: user.email });
   } catch (err) {
     next(err);
   }
@@ -234,30 +293,112 @@ exports.resetPassword = async (req, res, next) => {
   }
 };
 
-// POST /auth/change-password  (token)  { currentPassword, newPassword }
-exports.changePassword = async (req, res, next) => {
-  try {
-    const { currentPassword, newPassword } = req.body;
-    if (!currentPassword || !newPassword) {
-      return res.status(400).json({ message: 'currentPassword and newPassword are required' });
-    }
+// Checks a password-change code without using it up. Returns an error text or null.
+const passwordCodeProblem = async (user, otp) => {
+  if (!user.resetOtpHash || !user.resetOtpExpires) {
+    return 'No code requested yet. Send a code to your email first.';
+  }
+  if (user.resetOtpAttempts >= MAX_OTP_ATTEMPTS) {
+    return 'Too many wrong attempts. Send a new code.';
+  }
+  if (user.resetOtpExpires < new Date()) {
+    return 'That code expired. Send a new one.';
+  }
+  const ok = await bcrypt.compare(String(otp), user.resetOtpHash);
+  if (!ok) {
+    user.resetOtpAttempts += 1;
+    await user.save();
+    return 'Incorrect code';
+  }
+  return null;
+};
 
-    const user = await User.findById(req.user._id).select('+password');
+// POST /auth/change-password/request  (token)  -> emails a code to the signed-in address
+exports.requestPasswordChangeOtp = async (req, res, next) => {
+  try {
+    const user = await User.findById(req.user._id);
     if (!user) return res.status(401).json({ message: 'User no longer exists' });
 
-    const ok = await user.matchPassword(currentPassword);
-    if (!ok) return res.status(400).json({ message: 'Your current password is incorrect.' });
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const minutes = otpMinutes();
+    user.resetOtpHash = await bcrypt.hash(otp, 8);
+    user.resetOtpExpires = new Date(Date.now() + minutes * 60 * 1000);
+    user.resetOtpAttempts = 0;
+    await user.save();
 
-    if (currentPassword === newPassword) {
-      return res.status(400).json({ message: 'Choose a password you have not used before.' });
+    const mail = await sendPasswordChangeEmail(user.email, otp);
+    res.json({
+      message: mail.delivered
+        ? `We emailed a 6-digit code to ${user.email}.`
+        : 'Code generated. Check the server console for it.',
+      email: user.email,
+      mailDelivered: mail.delivered,
+      ...(mail.delivered ? {} : devCode(otp)),
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /auth/change-password/verify  (token)  { otp }  -> step before the new-password screen
+exports.verifyPasswordChangeOtp = async (req, res, next) => {
+  try {
+    const { otp } = req.body;
+    if (!otp || String(otp).length !== 6) {
+      return res.status(400).json({ message: 'Enter the 6-digit code from your email.' });
     }
+
+    const user = await User.findById(req.user._id).select(
+      '+resetOtpHash +resetOtpExpires +resetOtpAttempts'
+    );
+    if (!user) return res.status(401).json({ message: 'User no longer exists' });
+
+    const problem = await passwordCodeProblem(user, otp);
+    if (problem) return res.status(400).json({ message: problem });
+
+    res.json({ message: 'Code verified. Choose your new password.', email: user.email });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// POST /auth/change-password  (token)  { otp, newPassword }  -> after /change-password/verify
+exports.changePassword = async (req, res, next) => {
+  try {
+    const { otp, newPassword } = req.body;
+    if (!otp || !newPassword) {
+      return res.status(400).json({ message: 'otp and newPassword are required' });
+    }
+
     const issues = passwordIssues(newPassword);
     if (issues.length > 0) {
       return res.status(400).json({ message: weakPasswordMessage(issues), passwordIssues: issues });
     }
 
+    const user = await User.findById(req.user._id).select(
+      '+password +resetOtpHash +resetOtpExpires +resetOtpAttempts'
+    );
+    if (!user) return res.status(401).json({ message: 'User no longer exists' });
+
+    const problem = await passwordCodeProblem(user, otp);
+    if (problem) return res.status(400).json({ message: problem });
+
+    if (await user.matchPassword(newPassword)) {
+      return res.status(400).json({ message: 'Choose a password you have not used before.' });
+    }
+
     user.password = newPassword;
+    user.resetOtpHash = undefined;
+    user.resetOtpExpires = undefined;
+    user.resetOtpAttempts = 0;
     await user.save();
+
+    notify(user._id, {
+      type: 'account',
+      title: 'Password changed',
+      body: 'Your CIVIS password was updated from the app.',
+    });
+
     res.json({ message: 'Password changed.' });
   } catch (err) {
     next(err);
@@ -269,7 +410,7 @@ exports.requestEmailChange = async (req, res, next) => {
   try {
     const nextEmail = String(req.body.email || '').trim().toLowerCase();
     if (!isValidEmail(nextEmail)) {
-      return res.status(400).json({ message: 'Enter a valid email address, like name@gmail.com.' });
+      return res.status(400).json({ message: 'Add a correct email address, like name@gmail.com.' });
     }
     if (nextEmail === req.user.email) {
       return res.status(400).json({ message: 'That is already your email address.' });
@@ -335,6 +476,12 @@ exports.verifyEmailChange = async (req, res, next) => {
     user.emailOtpAttempts = 0;
     user.isVerified = true;
     await user.save();
+
+    notify(user._id, {
+      type: 'account',
+      title: 'Email updated',
+      body: `Your account email is now ${user.email}.`,
+    });
 
     res.json({
       message: `Email updated to ${user.email}.`,

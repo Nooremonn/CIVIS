@@ -1,15 +1,21 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, radius } from '../theme/civis';
+import { radius } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 import { ReportStatus, STATUS_LABELS } from '../types/report';
 
-const STATUS_COLORS: Record<ReportStatus, string> = {
-  pending: colors.statusPending,
-  in_progress: colors.statusInProgress,
-  resolved: colors.statusResolved,
-};
+export function statusColors(colors: Palette): Record<ReportStatus, string> {
+  return {
+    pending: colors.statusPending,
+    in_progress: colors.statusInProgress,
+    resolved: colors.statusResolved,
+  };
+}
 
 export function StatusBadge({ status }: { status: ReportStatus }) {
-  const c = STATUS_COLORS[status];
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+  const c = statusColors(colors)[status];
   return (
     <View style={[styles.badge, { backgroundColor: c + '22' }]}>
       <View style={[styles.dot, { backgroundColor: c }]} />
@@ -18,9 +24,10 @@ export function StatusBadge({ status }: { status: ReportStatus }) {
   );
 }
 
-export const statusColor = (s: ReportStatus) => STATUS_COLORS[s];
+export const statusColor = (s: ReportStatus, colors: Palette) => statusColors(colors)[s];
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   badge: {
     flexDirection: 'row',
     alignItems: 'center',

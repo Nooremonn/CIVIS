@@ -25,6 +25,7 @@ const userSchema = new mongoose.Schema(
     resetOtpExpires: { type: Date, select: false },
     resetOtpAttempts: { type: Number, default: 0, select: false },
 
+    role: { type: String, enum: ['user', 'admin'], default: 'user', index: true },
     fcmToken: { type: String },
     lastKnownLocation: {
       type: { type: String, enum: ['Point'] },

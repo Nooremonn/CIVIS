@@ -1,8 +1,23 @@
-export const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+// Local part, then a domain with at least one dot and a real-looking TLD.
+export const EMAIL_RE = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
+
+/** The one message the app shows when an email does not look real. */
+export const EMAIL_ERROR = 'Add a correct email address, like name@gmail.com.';
 
 export function isValidEmail(value: string) {
   const email = value.trim();
-  return email.length <= 254 && EMAIL_RE.test(email);
+  if (email.length === 0 || email.length > 254) return false;
+  if (email.includes('..')) return false;
+  const [local, domain] = email.split('@');
+  if (!local || !domain) return false;
+  if (local.startsWith('.') || local.endsWith('.')) return false;
+  if (domain.startsWith('.') || domain.endsWith('.') || domain.endsWith('-')) return false;
+  return EMAIL_RE.test(email);
+}
+
+/** Returns the message to show under an email field, or '' when it is fine. */
+export function emailError(value: string) {
+  return isValidEmail(value) ? '' : EMAIL_ERROR;
 }
 
 export const PASSWORD_RULES: { label: string; test: (p: string) => boolean }[] = [

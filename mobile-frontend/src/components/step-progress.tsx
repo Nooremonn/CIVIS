@@ -1,10 +1,14 @@
+import { useMemo } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, spacing } from '../theme/civis';
+import { spacing } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 
 const STEPS = ['Capture', 'Detect', 'Confirm', 'Done'];
 
 // current = index of the step the citizen is on (0 to 3)
 export function StepProgress({ current }: { current: number }) {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.row} accessibilityLabel={`Step ${current + 1} of ${STEPS.length}: ${STEPS[current]}`}>
       {STEPS.map((label, i) => {
@@ -23,7 +27,8 @@ export function StepProgress({ current }: { current: number }) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingTop: spacing.sm },
   item: { flex: 1 },
   bar: { height: 4, borderRadius: 2, backgroundColor: colors.border },

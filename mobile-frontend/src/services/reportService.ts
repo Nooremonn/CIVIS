@@ -1,6 +1,7 @@
 import { BACKEND_URL, USE_MOCKS } from '../config';
 import { HazardSeverity, Report, ReportableHazard, ReportStatus, RoadType } from '../types/report';
 import { loadSession } from './sessionStore';
+import { filePart } from './upload';
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const daysAgo = (d: number) => new Date(Date.now() - d * 86400000).toISOString();
@@ -144,7 +145,7 @@ export async function createReport(input: CreateReportInput): Promise<Report> {
   const token = await authToken();
   const form = new FormData();
 
-  form.append('image', { uri: input.photoUri, name: 'report.jpg', type: 'image/jpeg' } as any);
+  form.append('image', filePart(input.photoUri, 'report.jpg'));
   form.append('latitude', String(input.latitude));
   form.append('longitude', String(input.longitude));
   form.append('capturedAt', input.capturedAt);

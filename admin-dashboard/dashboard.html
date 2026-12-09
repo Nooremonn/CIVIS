@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIVIS · Admin dashboard</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="app">
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar">
+    <a class="brand" href="index.html">
+      <img src="assets/logo-mark.png" alt="CIVIS">
+      <span class="brand-txt"><b>CIVIS</b><small>Civic Management</small></span>
+    </a>
+
+    <div class="side-label">Operations</div>
+    <button class="nav-item on" data-view="overview">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/><rect x="3" y="16" width="7" height="5" rx="1.6"/></svg>
+      Overview
+    </button>
+    <button class="nav-item" data-view="incidents">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l9 16H3z"/><path d="M12 9.5v4M12 16.5v.4"/></svg>
+      Incident queue <span class="badge" id="navBadge">27</span>
+    </button>
+    <button class="nav-item" id="openMapNav">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5z"/><path d="M9 4v13M15 6.5v13"/></svg>
+      City map
+    </button>
+    <button class="nav-item" data-view="departments">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21V8l9-5 9 5v13"/><path d="M9 21v-6h6v6M3 21h18"/></svg>
+      Departments
+    </button>
+    <button class="nav-item" data-view="analytics">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      Analytics
+    </button>
+
+    <div class="side-label">Departments</div>
+    <div class="dep-list" id="depList"></div>
+
+    <div class="side-foot">
+      <button class="nav-item" data-view="settings" style="margin-bottom:8px">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>
+        Settings
+      </button>
+      <div class="user-card">
+        <span class="avatar" id="userInitials">AK</span>
+        <div class="who"><b id="userName">Ayesha Khan</b><span id="userRole">City Administrator</span></div>
+        <button class="icon-btn" id="signOut" title="Sign out" aria-label="Sign out">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="app-head">
+      <button class="icon-btn menu-toggle" id="menuToggle" aria-label="Menu">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="htxt">
+        <h1 id="pageTitle">City overview</h1>
+        <div class="sub"><span class="live-pill">Live</span><span id="pageSub">Live operations across Lahore · 4 departments</span></div>
+      </div>
+      <div class="head-tools">
+        <label class="search-box">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+          <input id="globalSearch" type="search" placeholder="Search reports, streets…" aria-label="Search reports">
+        </label>
+        <span class="head-clock" id="clock">—</span>
+      </div>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section class="view on" id="view-overview">
+      <div class="kpis" id="kpis"></div>
+
+      <div class="grid-a">
+        <article class="card">
+          <div class="card-h">
+            <div><h3>Reports over time</h3><div class="sub">Last 30 days · citywide</div></div>
+            <button class="link-btn" data-view="analytics">Full analytics
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+            </button>
+          </div>
+          <div class="chart-box" id="trendChart"></div>
+          <div class="chart-legend">
+            <span><i style="background:#2dd4bf"></i>Resolved</span>
+            <span><i style="background:#f59e0b"></i>Reported</span>
+            <span style="margin-left:auto;color:#5c7387">Hover for daily values</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-h">
+            <div><h3>Resolved by category</h3><div class="sub">This month</div></div>
+          </div>
+          <div id="donutChart" style="height:190px;display:grid;place-items:center"></div>
+          <div id="donutLegend" class="legend" style="grid-template-columns:1fr 1fr;margin-top:6px"></div>
+        </article>
+      </div>
+
+      <div class="grid-b">
+        <article class="card">
+          <div class="card-h">
+            <div><h3>Location map</h3><div class="sub">Tap a pin or open the full map</div></div>
+            <button class="link-btn" id="openMap">View map
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg>
+            </button>
+          </div>
+          <div class="map-mini">
+            <svg id="miniMap" aria-label="Map of open hazards" role="img"></svg>
+            <div class="map-fade"></div>
+            <span class="map-hint">● Red = high priority open · 8 hotspots</span>
+          </div>
+        </article>
+
+        <article class="card">
+          <div class="card-h">
+            <div><h3>Priority queue</h3><div class="sub" id="queueCount">—</div></div>
+            <button class="link-btn" data-view="incidents">View all</button>
+          </div>
+          <div class="queue" id="queue"></div>
+        </article>
+
+        <article class="card">
+          <div class="card-h">
+            <div><h3>Daily output</h3><div class="sub">Resolved per day · 30 days</div></div>
+          </div>
+          <div class="heatmap" id="heatmap"></div>
+          <div class="sub" id="heatStat" style="margin-top:12px;font-size:11px;color:#7d95a6">—</div>
+          <div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.06)">
+            <div class="sub" style="font-size:10.5px;color:#7d95a6;margin-bottom:8px">SLA performance</div>
+            <div id="slaBars"></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="grid-c">
+        <article class="card">
+          <div class="card-h"><div><h3>Location leaderboard</h3><div class="sub">Reports vs. cleared</div></div></div>
+          <table class="data">
+            <thead><tr><th>Location</th><th>Reports</th><th>Cleared</th><th style="width:90px">Progress</th></tr></thead>
+            <tbody id="leaderboard"></tbody>
+          </table>
+        </article>
+        <article class="card">
+          <div class="card-h"><div><h3>Activity</h3><div class="sub">Latest from the field</div></div></div>
+          <div class="feed" id="feed"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- INCIDENTS -->
+    <section class="view" id="view-incidents">
+      <div class="view-title">
+        <h2>Incident queue</h2>
+        <p id="incidentCount">—</p>
+      </div>
+      <div class="chip-row" id="statusChips">
+        <button class="chip on" data-status="">All</button>
+        <button class="chip" data-status="pending">Pending</button>
+        <button class="chip" data-status="progress">In progress</button>
+        <button class="chip" data-status="resolved">Resolved</button>
+        <button class="chip" data-status="hi">High priority</button>
+      </div>
+      <article class="card" style="padding:6px 14px 14px">
+        <table class="data">
+          <thead><tr><th>ID</th><th>Issue</th><th>Location</th><th>Department</th><th>Priority</th><th>Status</th><th>Age</th><th style="text-align:right">Confirmations</th></tr></thead>
+          <tbody id="incidentTable"></tbody>
+        </table>
+      </article>
+    </section>
+
+    <!-- DEPARTMENTS -->
+    <section class="view" id="view-departments">
+      <div class="view-title"><h2>Departments</h2><p>Workload and service levels across the four connected teams.</p></div>
+      <div class="dept-cards" id="deptCards"></div>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section class="view" id="view-analytics">
+      <div class="view-title"><h2>Analytics</h2><p>30-day performance across the city and its departments.</p></div>
+      <div class="grid-a">
+        <article class="card">
+          <div class="card-h"><div><h3>Reported vs. resolved</h3><div class="sub">Daily, last 30 days</div></div></div>
+          <div class="chart-box" id="areaBig"></div>
+          <div class="chart-legend"><span><i style="background:#2dd4bf"></i>Resolved</span><span><i style="background:#f59e0b"></i>Reported</span></div>
+        </article>
+        <article class="card">
+          <div class="card-h"><div><h3>Category mix</h3><div class="sub">Resolved this month</div></div></div>
+          <div id="donutBig" style="height:190px;display:grid;place-items:center"></div>
+          <div id="donutLegendBig" class="legend" style="grid-template-columns:1fr 1fr;margin-top:6px"></div>
+        </article>
+      </div>
+      <div class="grid-a">
+        <article class="card">
+          <div class="card-h"><div><h3>Department comparison</h3><div class="sub">Resolved · 30 days</div></div></div>
+          <div id="deptBars"></div>
+          <div class="sub" style="font-size:11px;color:#7d95a6;margin-top:10px">WASA and Public Works carry 63% of all closed tickets.</div>
+        </article>
+        <article class="card">
+          <div class="card-h"><div><h3>Daily output heatmap</h3><div class="sub">Darker = more resolved</div></div></div>
+          <div class="heatmap" id="heat2"></div>
+          <div class="sub" id="heatStat2" style="margin-top:12px;font-size:11px;color:#7d95a6">—</div>
+        </article>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <div class="view-title"><h2>Settings</h2><p>Demo controls — nothing here is saved to a server.</p></div>
+      <div class="settings-grid">
+        <article class="card">
+          <div class="card-h"><div><h3>Alerting</h3><div class="sub">How the console notifies you</div></div></div>
+          <div class="set-row"><div>SLA breach alerts<small>Notify when a report passes its window</small></div><button class="switch on" aria-label="SLA breach alerts"></button></div>
+          <div class="set-row"><div>High priority push<small>Immediate alert for manhole hazards</small></div><button class="switch on" aria-label="High priority push"></button></div>
+          <div class="set-row"><div>Daily digest<small>8:00 am summary of open work</small></div><button class="switch" aria-label="Daily digest"></button></div>
+        </article>
+        <article class="card">
+          <div class="card-h"><div><h3>Profile</h3><div class="sub">Administrator account</div></div></div>
+          <div class="set-row"><div>Name<small>Shown on audit entries</small></div><input class="set-input" value="Ayesha Khan" aria-label="Name"></div>
+          <div class="set-row"><div>Email<small>Login address</small></div><input class="set-input" value="admin@civis.pk" aria-label="Email"></div>
+          <div class="set-row"><div>Wards<small>Scope of this account</small></div><input class="set-input" value="All 38 wards" aria-label="Wards"></div>
+        </article>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- FULL MAP -->
+<div class="map-overlay" id="mapOverlay" role="dialog" aria-modal="true" aria-label="City hazard map">
+  <div class="map-shell">
+    <div class="map-head">
+      <div>
+        <h3 id="mapTitle">City map · Lahore</h3>
+        <div class="sub" id="mapPinCount">—</div>
+      </div>
+      <div class="chip-row" style="margin:0 0 0 auto" id="mapFilters">
+        <button class="chip on" data-mfilter="">All</button>
+        <button class="chip" data-mfilter="open">Open only</button>
+        <button class="chip" data-mfilter="high">High priority</button>
+      </div>
+      <button class="icon-btn" id="closeMap" aria-label="Close map">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="map-body">
+      <div class="map-canvas">
+        <svg id="bigMap" role="img" aria-label="Map of Lahore hazard hotspots"></svg>
+      </div>
+      <div class="map-side">
+        <div class="rel-detail" id="mapDetail">
+          <h4>Pick a hotspot</h4>
+          <div class="sub">Tap any pin on the map to see its reports.</div>
+        </div>
+        <div>
+          <div class="sub" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5c7387;margin-bottom:8px">Legend</div>
+          <div class="legend">
+            <span><i style="background:#ef4444"></i>High priority open</span>
+            <span><i style="background:#f59e0b"></i>Open, normal priority</span>
+            <span><i style="background:#22c55e"></i>All clear</span>
+          </div>
+        </div>
+        <div>
+          <div class="sub" style="font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#5c7387;margin-bottom:8px">Hotspots</div>
+          <div class="rel-list" id="mapLocList"></div>
+        </div>
+        <button class="btn btn-primary btn-block" id="fixBtn" disabled style="margin-top:auto">Mark location fixed</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,10 +1,13 @@
-import { ReactNode } from 'react';
+import { useMemo, ReactNode  } from 'react';
 import { StyleSheet, Text, TextInput, TextInputProps, View } from 'react-native';
-import { colors, radius, spacing, typography } from '../theme/civis';
+import { radius, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 
 type Props = TextInputProps & { label: string; error?: string; rightAccessory?: ReactNode };
 
 export function CivisTextField({ label, error, style, rightAccessory, ...rest }: Props) {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   return (
     <View style={styles.wrapper}>
       <Text style={styles.label}>{label}</Text>
@@ -27,7 +30,8 @@ export function CivisTextField({ label, error, style, rightAccessory, ...rest }:
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   wrapper: { marginBottom: spacing.md },
   label: { ...typography.caption, color: colors.text, marginBottom: spacing.xs, fontWeight: '600' },
   input: {

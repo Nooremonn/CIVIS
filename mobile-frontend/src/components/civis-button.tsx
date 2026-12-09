@@ -1,6 +1,8 @@
+import { useMemo } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { colors, radius, typography } from '../theme/civis';
+import { radius, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 
 type Props = {
   title: string;
@@ -11,6 +13,8 @@ type Props = {
 };
 
 export function CivisButton({ title, onPress, loading, disabled, variant = 'primary' }: Props) {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
   const isOutline = variant === 'outline';
   const inactive = !!(disabled || loading);
   return (
@@ -29,14 +33,14 @@ export function CivisButton({ title, onPress, loading, disabled, variant = 'prim
     >
       {!isOutline && (
         <LinearGradient
-          colors={[colors.steel, colors.primary]}
+          colors={[colors.buttonFrom, colors.buttonTo]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={StyleSheet.absoluteFill}
         />
       )}
       {loading ? (
-        <ActivityIndicator color={isOutline ? colors.primary : '#fff'} />
+        <ActivityIndicator color={isOutline ? colors.primary : colors.onPrimary} />
       ) : (
         <Text style={[styles.text, isOutline && { color: colors.primary }]}>{title}</Text>
       )}
@@ -44,7 +48,8 @@ export function CivisButton({ title, onPress, loading, disabled, variant = 'prim
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   base: {
     minHeight: 54,
     borderRadius: radius.md,

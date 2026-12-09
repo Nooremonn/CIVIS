@@ -1,6 +1,7 @@
 import { BACKEND_URL } from '../config';
 import { DetectionResult, HazardClass } from '../types/report';
 import { loadSession } from './sessionStore';
+import { filePart } from './upload';
 
 // false (default) = real YOLO detection through the backend.
 // Set EXPO_PUBLIC_USE_MOCK_AI=true to demo without the Python service.
@@ -43,7 +44,7 @@ async function detectReal(photoUri: string): Promise<DetectionResult> {
   if (!session?.token) throw new Error('Please sign in again to analyse a photo.');
 
   const form = new FormData();
-  form.append('photo', { uri: photoUri, name: 'photo.jpg', type: 'image/jpeg' } as any);
+  form.append('photo', filePart(photoUri, 'photo.jpg'));
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 40000);

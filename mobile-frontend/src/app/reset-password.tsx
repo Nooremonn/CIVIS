@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState  } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,100 +12,85 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
-import { CivisTextField } from '../components/civis-text-field';
-import { PasswordStrength } from '../components/password-strength';
-import { resetPassword } from '../services/authService';
-import { colors, radius, spacing, typography } from '../theme/civis';
-import { passwordStrength } from '../utils/validation';
+import { CivisHeader } from '../components/civis-header';
+import { forgotPassword, verifyResetOtp } from '../services/authService';
+import { radius, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 
 export default function ResetPasswordScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const { email, notice, devOtp } = useLocalSearchParams<{
     email: string;
     notice?: string;
     devOtp?: string;
   }>();
   const [code, setCode] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirm, setConfirm] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [codeError, setCodeError] = useState('');
-  const [passwordError, setPasswordError] = useState('');
-  const [confirmError, setConfirmError] = useState('');
+  const [hint, setHint] = useState(notice ?? '');
+  const [dev, setDev] = useState<string | undefined>(devOtp);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
   const [loading, setLoading] = useState(false);
-  const [done, setDone] = useState(false);
+  const [sending, setSending] = useState(false);
 
-  const handleReset = async () => {
-    setCodeError('');
-    setPasswordError('');
-    setConfirmError('');
+  const verify = async () => {
     setError('');
-
-    let invalid = false;
-    if (code.length !== 6) {
-      setCodeError('Enter the 6-digit code from your email.');
-      invalid = true;
-    }
-    if (!passwordStrength(password).isStrong) {
-      setPasswordError('Your password is not strong enough yet.');
-      invalid = true;
-    }
-    if (password !== confirm) {
-      setConfirmError('The passwords do not match.');
-      invalid = true;
-    }
-    if (invalid) return;
+    setInfo('');
+    if (code.length !== 6) return setError('Enter the 6-digit code from your email.');
 
     try {
       setLoading(true);
-      await resetPassword(email ?? '', code, password);
-      setDone(true);
+      const result = await verifyResetOtp(email ?? '', code);
+      setInfo(result.message);
+      // The code is checked here; the next screen only asks for the new password.
+      router.replace({ pathname: '/reset-password-new', params: { email: email ?? '', otp: code } });
     } catch (e: any) {
-      setError(e.message ?? 'Could not reset the password.');
+      setError(e.message ?? 'Could not verify the code.');
     } finally {
       setLoading(false);
     }
   };
 
-  if (done) {
-    return (
-      <SafeAreaView style={styles.container}>
-        <View style={styles.center}>
-          <View style={styles.check}>
-            <Text style={styles.checkText}>✓</Text>
-          </View>
-          <Text style={styles.title}>Password updated</Text>
-          <Text style={styles.subtitle}>Log in with your new password.</Text>
-          <View style={{ width: '100%', marginTop: spacing.lg }}>
-            <CivisButton title="Go to log in" onPress={() => router.replace('/login')} />
-          </View>
-        </View>
-      </SafeAreaView>
-    );
-  }
+  const resend = async () => {
+    setError('');
+    setInfo('');
+    try {
+      setSending(true);
+      const result = await forgotPassword(email ?? '');
+      setDev(result.devOtp);
+      setHint(
+        result.mailDelivered
+          ? `We emailed a new 6-digit code to ${result.email}.`
+          : 'Email delivery is off, so the new code is shown below instead.'
+      );
+    } catch (e: any) {
+      setError(e.message ?? 'Could not send a new code.');
+    } finally {
+      setSending(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
+      <CivisHeader />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityLabel="Go back" style={styles.back}>
-            <Text style={styles.backText}>‹</Text>
-          </Pressable>
-        </View>
-
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <Text style={styles.title}>Choose a new password</Text>
+          <Text style={styles.title}>Verify your email</Text>
           <Text style={styles.subtitle}>
-            {notice ?? `Enter the 6-digit code we sent to ${email ?? 'your email'}.`}
+            {hint || `Enter the 6-digit code we sent to ${email ?? 'your email'}.`}
+          </Text>
+          <Text style={styles.subtitle}>
+            Once the code is verified, the next page asks for your new password.
           </Text>
 
-          {!!devOtp && (
+          {!!dev && (
             <View style={styles.devCard}>
               <Text style={styles.devLabel}>YOUR RESET CODE</Text>
-              <Text style={styles.devCode}>{devOtp}</Text>
+              <Text style={styles.devCode}>{dev}</Text>
               <Text style={styles.devHint}>
-                Shown here because email delivery is off. Add EMAIL_USER and EMAIL_PASS in
-                backend/.env to receive it by email.
+                Shown here because email delivery is off. Add BREVO_API_KEY in backend/.env to receive
+                it by email.
               </Text>
             </View>
           )}
@@ -120,52 +105,27 @@ export default function ResetPasswordScreen() {
             placeholder="------"
             placeholderTextColor={colors.border}
           />
-          {!!codeError && <Text style={styles.error}>{codeError}</Text>}
-
-          <CivisTextField
-            label="New password"
-            placeholder="At least 8 characters"
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            autoCorrect={false}
-            value={password}
-            onChangeText={setPassword}
-            error={passwordError}
-            rightAccessory={
-              <Pressable onPress={() => setShowPassword((v) => !v)} accessibilityRole="button">
-                <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
-              </Pressable>
-            }
-          />
-          <PasswordStrength password={password} />
-
-          <CivisTextField
-            label="Confirm new password"
-            placeholder="Repeat the password"
-            secureTextEntry={!showPassword}
-            autoCapitalize="none"
-            value={confirm}
-            onChangeText={setConfirm}
-            error={confirmError}
-          />
 
           {!!error && <Text style={styles.error}>{error}</Text>}
-          <CivisButton title="Reset password" onPress={handleReset} loading={loading} />
+          {!!info && <Text style={styles.info}>{info}</Text>}
+
+          <CivisButton title="Verify code" onPress={verify} loading={loading} />
+
+          <Pressable onPress={resend} style={styles.linkRow} accessibilityRole="button">
+            <Text style={styles.link}>{sending ? 'Sending code…' : 'Send a new code'}</Text>
+          </Pressable>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', padding: spacing.md },
-  back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backText: { fontSize: 32, color: colors.primary, marginTop: -4 },
   content: { padding: spacing.lg, paddingBottom: spacing.xl },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
-  title: { ...typography.title, color: colors.text },
-  subtitle: { ...typography.body, color: colors.textMuted, marginTop: spacing.xs, lineHeight: 22 },
+  title: { ...typography.title, color: colors.text, textAlign: 'center' },
+  subtitle: { ...typography.body, color: colors.textMuted, marginTop: spacing.xs, lineHeight: 22, textAlign: 'center' },
   codeInput: {
     backgroundColor: colors.surface,
     borderWidth: 1,
@@ -178,23 +138,15 @@ const styles = StyleSheet.create({
     marginVertical: spacing.md,
     color: colors.text,
   },
-  showText: { ...typography.caption, color: colors.primary, fontWeight: '700' },
-  error: { ...typography.caption, color: colors.danger, marginBottom: spacing.md },
-  check: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: colors.success,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.lg,
-  },
-  checkText: { color: '#fff', fontSize: 48, fontWeight: '700' },
+  error: { ...typography.caption, color: colors.danger, marginBottom: spacing.md, textAlign: 'center' },
+  info: { ...typography.caption, color: colors.success, marginBottom: spacing.md, textAlign: 'center' },
+  linkRow: { alignItems: 'center', marginTop: spacing.md },
+  link: { ...typography.body, color: colors.primary, fontWeight: '600' },
   devCard: {
-    backgroundColor: '#F0F4F8',
+    backgroundColor: colors.subtle,
     borderRadius: radius.md,
     padding: spacing.md,
-    marginTop: spacing.sm,
+    marginTop: spacing.md,
     alignItems: 'center',
   },
   devLabel: { ...typography.caption, color: colors.textMuted, letterSpacing: 1 },

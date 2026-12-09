@@ -3,6 +3,7 @@ const mongoose = require('mongoose');
 const Report = require('../models/Report');
 const { detectHazard, HAZARDS } = require('../services/aiService');
 const { departmentFor } = require('../services/routingService');
+const { notify, hazardLabel } = require('../utils/notify');
 
 const SEVERITIES = ['low', 'medium', 'high'];
 const ROAD_TYPES = ['highway', 'inner_city'];
@@ -89,6 +90,13 @@ exports.createReport = async (req, res, next) => {
       history: [{ status: 'pending', at: captured }],
     });
 
+    notify(req.user._id, {
+      type: 'report',
+      title: 'Report submitted',
+      body: `${hazardLabel(detection.hazardType)} report received — Pending with ${report.assignedDepartment}.`,
+      reportId: report._id,
+    });
+
     res.status(201).json({ message: 'Report submitted', duplicate: false, report });
   } catch (err) {
     removeFile(file && file.path);
@@ -147,6 +155,15 @@ exports.updateReportStatus = async (req, res, next) => {
     report.status = status;
     report.history.push({ status: HISTORY_STATUS[status], at: new Date() });
     await report.save();
+
+    notify(req.user._id, {
+      type: 'status',
+      title: status === 'In Progress' ? 'Report in progress' : 'Report resolved',
+      body: status === 'In Progress'
+        ? `Your ${hazardLabel(report.hazardType).toLowerCase()} report is now In Progress with ${report.assignedDepartment}.`
+        : `Your ${hazardLabel(report.hazardType).toLowerCase()} report is resolved.`,
+      reportId: report._id,
+    });
 
     res.json({ message: `Report moved to ${status}`, report });
   } catch (err) {

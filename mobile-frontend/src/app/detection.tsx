@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useEffect, useState  } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
+import { CivisHeader } from '../components/civis-header';
 import { detectHazard, IS_MOCK_AI } from '../services/aiService';
 import { clearDraft, getDraft } from '../services/draftStore';
 import { createReport } from '../services/reportService';
-import { colors, radius, spacing, typography } from '../theme/civis';
+import { radius, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 import { StepProgress } from '../components/step-progress';
 import {
   DetectionResult,
@@ -24,6 +26,9 @@ import {
 const TEST_CLASSES: HazardClass[] = ['pothole', 'crack', 'manhole_hazard', 'streetlight_broken', 'manhole_good'];
 
 export default function DetectionScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const draft = getDraft();
   const [detecting, setDetecting] = useState(true);
   const [result, setResult] = useState<DetectionResult | null>(null);
@@ -92,6 +97,7 @@ export default function DetectionScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <CivisHeader />
       <StepProgress current={detecting ? 1 : 2} />
       <ScrollView contentContainerStyle={styles.content}>
         <Image source={{ uri: draft.photoUri }} style={styles.photo} />
@@ -195,7 +201,8 @@ export default function DetectionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.md, paddingBottom: spacing.xl },
   photo: { width: '100%', height: 260, borderRadius: radius.lg, backgroundColor: colors.border },

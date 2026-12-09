@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useMemo, useEffect, useState  } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -12,14 +12,19 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
+import { CivisHeader } from '../components/civis-header';
 import { CivisTextField } from '../components/civis-text-field';
 import { requestEmailChange, verifyEmailChange } from '../services/authService';
 import { loadSession } from '../services/sessionStore';
 import { User } from '../types/auth';
-import { colors, radius, spacing, typography } from '../theme/civis';
-import { isValidEmail } from '../utils/validation';
+import { radius, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
+import { EMAIL_ERROR, isValidEmail } from '../utils/validation';
 
 export default function ChangeEmailScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const [current, setCurrent] = useState<User | null>(null);
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
@@ -40,7 +45,7 @@ export default function ChangeEmailScreen() {
     setInfo('');
     const value = email.trim().toLowerCase();
     if (!isValidEmail(value)) {
-      return setEmailError('Enter a valid email address, like name@gmail.com.');
+      return setEmailError(EMAIL_ERROR);
     }
     if (value === current?.email) {
       return setEmailError('That is already your email address.');
@@ -81,12 +86,7 @@ export default function ChangeEmailScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityLabel="Go back" style={styles.back}>
-            <Text style={styles.backText}>‹</Text>
-          </Pressable>
-          <Text style={styles.title}>Change email</Text>
-        </View>
+        <CivisHeader />
 
         <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           {stage === 'email' && (
@@ -101,12 +101,13 @@ export default function ChangeEmailScreen() {
               <View style={{ marginTop: spacing.lg }}>
                 <CivisTextField
                   label="New email address"
-                  placeholder="name@gmail.com"
+                  placeholder="Aimenkhan08@gmail.com"
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
                   value={email}
                   onChangeText={setEmail}
+                  onBlur={() => setEmailError(email && !isValidEmail(email) ? EMAIL_ERROR : '')}
                   error={emailError}
                 />
               </View>
@@ -188,7 +189,8 @@ export default function ChangeEmailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
   back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
@@ -215,7 +217,7 @@ const styles = StyleSheet.create({
   link: { ...typography.body, color: colors.primary, fontWeight: '600' },
   mutedLink: { ...typography.caption, color: colors.textMuted, fontWeight: '600' },
   devCard: {
-    backgroundColor: '#F0F4F8',
+    backgroundColor: colors.subtle,
     borderRadius: radius.md,
     padding: spacing.md,
     marginTop: spacing.md,
@@ -234,6 +236,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: spacing.md,
   },
-  doneTick: { color: '#fff', fontSize: 32, fontWeight: '700' },
+  doneTick: { color: colors.onPrimary, fontSize: 32, fontWeight: '700' },
   doneTitle: { ...typography.title, color: colors.text },
 });

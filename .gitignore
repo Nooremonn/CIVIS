@@ -19,6 +19,12 @@ uploads/*
 *.log
 qr-expo-go.png
 
+# local scratch copies and helper files
+CIVIS.zip
+CIVIS/
+CIVIS-app/
+tmp-procs.ps1
+
 # backend uploads (photos are runtime data)
 backend/uploads/*
 !backend/uploads/.gitkeep

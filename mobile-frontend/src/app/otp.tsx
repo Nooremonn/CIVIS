@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useMemo, useState  } from 'react';
 import { StyleSheet, Text, TextInput, View, Pressable } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useLocalSearchParams } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
+import { CivisHeader } from '../components/civis-header';
 import { USE_MOCKS } from '../config';
 import { resendOtp, verifyOtp, MOCK_OTP } from '../services/authService';
 import { saveSession } from '../services/sessionStore';
-import { colors, radius, spacing, typography } from '../theme/civis';
+import { radius, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 
 export default function OtpScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const { email, notice, devOtp } = useLocalSearchParams<{
     email: string;
     notice?: string;
@@ -47,6 +52,7 @@ export default function OtpScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.content}>
+        <CivisHeader showBack={false} style={{ paddingHorizontal: 0, marginBottom: spacing.md }} />
         <Text style={styles.title}>Verify your email</Text>
         <Text style={styles.subtitle}>{notice ?? `Enter the 6-digit code sent to ${email}.`}</Text>
 
@@ -88,7 +94,8 @@ export default function OtpScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   content: { flex: 1, padding: spacing.lg, justifyContent: 'center' },
   title: { ...typography.title, color: colors.text },
@@ -111,7 +118,7 @@ const styles = StyleSheet.create({
   link: { ...typography.body, color: colors.primary, fontWeight: '600' },
   devNote: { ...typography.caption, color: colors.textMuted, textAlign: 'center', marginTop: spacing.xl },
   devCard: {
-    backgroundColor: '#F0F4F8',
+    backgroundColor: colors.subtle,
     borderRadius: radius.md,
     padding: spacing.md,
     marginTop: spacing.md,

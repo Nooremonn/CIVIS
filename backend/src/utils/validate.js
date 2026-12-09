@@ -1,7 +1,17 @@
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[A-Za-z]{2,}$/;
+// Local part, then a domain with at least one dot and a real-looking TLD.
+const EMAIL_RE = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
 
-const isValidEmail = (email) =>
-  typeof email === 'string' && email.trim().length <= 254 && EMAIL_RE.test(email.trim());
+const isValidEmail = (email) => {
+  if (typeof email !== 'string') return false;
+  const value = email.trim();
+  if (!value || value.length > 254) return false;
+  if (value.includes('..')) return false;
+  const [local, domain] = value.split('@');
+  if (!local || !domain) return false;
+  if (local.startsWith('.') || local.endsWith('.')) return false;
+  if (domain.startsWith('.') || domain.endsWith('.') || domain.endsWith('-')) return false;
+  return EMAIL_RE.test(value);
+};
 
 const PASSWORD_RULES = [
   { test: (p) => p.length >= 8, message: 'at least 8 characters' },

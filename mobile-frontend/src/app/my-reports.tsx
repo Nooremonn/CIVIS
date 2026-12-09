@@ -1,10 +1,12 @@
-import { useCallback, useState } from 'react';
+import { useMemo, useCallback, useState  } from 'react';
+import { CivisHeader } from '../components/civis-header';
 import { ActivityIndicator, FlatList, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router, useFocusEffect } from 'expo-router';
 import { StatusBadge, statusColor } from '../components/status-badge';
 import { listReports } from '../services/reportService';
-import { colors, radius, shadow, spacing, typography } from '../theme/civis';
+import { radius, shadow, spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
 import { HAZARD_META } from '../theme/hazard-meta';
 import { formatDateTime, HAZARD_LABELS, Report, ReportStatus, STATUS_LABELS } from '../types/report';
 
@@ -13,6 +15,9 @@ const FILTERS: Filter[] = ['all', 'pending', 'in_progress', 'resolved'];
 const filterLabel = (f: Filter) => (f === 'all' ? 'All' : STATUS_LABELS[f]);
 
 export default function MyReportsScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const [reports, setReports] = useState<Report[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -38,12 +43,7 @@ export default function MyReportsScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <Pressable onPress={() => router.back()} accessibilityLabel="Go back" style={styles.back}>
-          <Text style={styles.backText}>‹</Text>
-        </Pressable>
-        <Text style={styles.title}>My Reports</Text>
-      </View>
+      <CivisHeader />
 
       <View>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
@@ -98,7 +98,7 @@ export default function MyReportsScreen() {
               accessibilityRole="button"
               accessibilityLabel={`${HAZARD_LABELS[item.hazard]}, ${STATUS_LABELS[item.status]}`}
             >
-              <View style={[styles.accent, { backgroundColor: statusColor(item.status) }]} />
+              <View style={[styles.accent, { backgroundColor: statusColor(item.status, colors) }]} />
               {item.photoUri ? (
                 <Image source={{ uri: item.photoUri }} style={styles.thumb} />
               ) : (
@@ -122,7 +122,8 @@ export default function MyReportsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: 'row', alignItems: 'center', padding: spacing.md },
   back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

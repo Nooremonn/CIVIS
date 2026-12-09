@@ -1,14 +1,19 @@
-import { useState } from 'react';
+import { useMemo, useState  } from 'react';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import { CivisButton } from '../components/civis-button';
+import { CivisHeader } from '../components/civis-header';
 import { CivisTextField } from '../components/civis-text-field';
 import { forgotPassword } from '../services/authService';
-import { colors, spacing, typography } from '../theme/civis';
-import { isValidEmail } from '../utils/validation';
+import { spacing, typography } from '../theme/civis';
+import { useThemeColors, type Palette } from '../theme/theme';
+import { EMAIL_ERROR, isValidEmail } from '../utils/validation';
 
 export default function ForgotPasswordScreen() {
+  const colors = useThemeColors();
+  const styles = useMemo(() => makeStyles(colors), [colors]);
+
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [error, setError] = useState('');
@@ -20,7 +25,7 @@ export default function ForgotPasswordScreen() {
     const cleanEmail = email.trim().toLowerCase();
 
     if (!isValidEmail(cleanEmail)) {
-      setEmailError('Enter a valid email, like name@gmail.com.');
+      setEmailError(EMAIL_ERROR);
       return;
     }
 
@@ -46,13 +51,8 @@ export default function ForgotPasswordScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
+      <CivisHeader />
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
-        <View style={styles.header}>
-          <Pressable onPress={() => router.back()} accessibilityLabel="Go back" style={styles.back}>
-            <Text style={styles.backText}>‹</Text>
-          </Pressable>
-        </View>
-
         <View style={styles.content}>
           <Text style={styles.title}>Forgot password?</Text>
           <Text style={styles.subtitle}>
@@ -62,12 +62,13 @@ export default function ForgotPasswordScreen() {
           <View style={{ marginTop: spacing.lg }}>
             <CivisTextField
               label="Email"
-              placeholder="name@gmail.com"
+              placeholder="Aimenkhan08@gmail.com"
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
               value={email}
               onChangeText={setEmail}
+              onBlur={() => setEmailError(email && !isValidEmail(email) ? EMAIL_ERROR : '')}
               error={emailError}
             />
             {!!error && <Text style={styles.error}>{error}</Text>}
@@ -83,11 +84,9 @@ export default function ForgotPasswordScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Palette) =>
+  StyleSheet.create({
   container: { flex: 1, backgroundColor: colors.background },
-  header: { flexDirection: 'row', padding: spacing.md },
-  back: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-  backText: { fontSize: 32, color: colors.primary, marginTop: -4 },
   content: { flex: 1, paddingHorizontal: spacing.lg, justifyContent: 'center', paddingBottom: 80 },
   title: { ...typography.title, color: colors.text },
   subtitle: { ...typography.body, color: colors.textMuted, marginTop: spacing.xs, lineHeight: 22 },

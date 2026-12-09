@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CIVIS · City Operations</title>
+<link rel="icon" href="assets/favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+</head>
+<body>
+
+<div class="app">
+  <!-- ======================= SIDEBAR ======================= -->
+  <aside class="side" id="side">
+    <a class="brand" href="#overview">
+      <span class="brand-mark"><img src="assets/civis-logo.webp" alt="CIVIS logo"></span>
+      <span class="brand-txt"><b>CIVIS</b><small>Civic Operations</small></span>
+    </a>
+
+    <div class="side-role">
+      <span class="dot"></span> City command centre
+    </div>
+
+    <nav class="nav" id="nav">
+      <button class="nav-item on" data-view="overview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="9" rx="2"/><rect x="14" y="3" width="7" height="5" rx="2"/><rect x="14" y="12" width="7" height="9" rx="2"/><rect x="3" y="16" width="7" height="5" rx="2"/></svg>
+        Overview
+      </button>
+      <button class="nav-item" data-view="departments">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21V9l6-4v4l6-4v4l6-4v16"/><path d="M3 21h18M7 12v9M12 12v9M17 12v9"/></svg>
+        Departments
+      </button>
+      <button class="nav-item" data-view="map">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 3L3 5.5v16L9 19l6 2 6-2.5v-16L15 5z"/><path d="M9 3v16M15 5v16"/></svg>
+        Hazard map
+      </button>
+      <button class="nav-item" data-view="reports">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l5 5v13H6z"/><path d="M14 3v6h6M9 13h7M9 17h5"/></svg>
+        Report queue <span class="nav-badge" id="navPending">0</span>
+      </button>
+      <button class="nav-item" data-view="analytics">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-6M22 20H2"/></svg>
+        Analytics
+      </button>
+    </nav>
+
+    <div class="side-label">Live departments</div>
+    <div class="side-depts" id="sideDepts"></div>
+
+    <div class="side-foot">
+      <div class="side-tip">
+        <div class="side-tip-h">Auto-routing is on</div>
+        <p>Every report is sent to the crew that owns its hazard.</p>
+      </div>
+      <div class="user">
+        <span class="avatar">AK</span>
+        <div class="who"><b>Ayesha Khan</b><small>City Administrator</small></div>
+        <button class="icon-btn" data-view="settings" title="Settings" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-2.9 1.2V21a2 2 0 11-4 0v-.1A1.7 1.7 0 006 19.4l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.7 1.7 0 003 15a2 2 0 010-4 1.7 1.7 0 001.2-2.9l-.1-.1a2 2 0 112.8-2.8l.1.1A1.7 1.7 0 009 4.6V4a2 2 0 114 0v.6a1.7 1.7 0 002.9 1.2l.1-.1a2 2 0 112.8 2.8l-.1.1A1.7 1.7 0 0021 11a2 2 0 010 4z"/></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ======================= MAIN ======================= -->
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
+      <div class="head-txt">
+        <h1 id="pageTitle">City overview</h1>
+        <p id="pageSub">Live status across 4 departments and 8 field crews</p>
+      </div>
+      <div class="head-tools">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.6-3.6"/></svg>
+          <input id="globalSearch" type="search" placeholder="Search reports, streets, areas…" aria-label="Search reports">
+          <kbd>/</kbd>
+        </label>
+        <span class="mode-pill" id="modePill" title="Data source">
+          <span class="dot"></span> Demo data
+        </span>
+        <span class="clock" id="clock">—</span>
+        <button class="icon-btn" id="refreshBtn" aria-label="Refresh data" title="Refresh from backend">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 11-3-6.7"/><path d="M21 4v5h-5"/></svg>
+        </button>
+        <button class="icon-btn bell" id="bellBtn" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8a6 6 0 10-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 21a2 2 0 01-3.4 0"/></svg>
+          <i class="bell-dot"></i>
+        </button>
+      </div>
+    </header>
+
+    <div class="viewport">
+
+      <!-- ============ OVERVIEW ============ -->
+      <section class="view on" id="view-overview">
+        <div class="kpis" id="kpis"></div>
+
+        <div class="grid g-2-1">
+          <article class="card">
+            <div class="card-h">
+              <div><h3>Reports vs. resolved</h3><p>Daily volume · last 30 days</p></div>
+              <div class="seg" id="trendSeg">
+                <button class="on" data-range="14">14d</button>
+                <button data-range="30">30d</button>
+              </div>
+            </div>
+            <div class="chart" id="trendChart"></div>
+            <div class="legend">
+              <span><i class="sw teal"></i>Reported</span>
+              <span><i class="sw navy"></i>Resolved</span>
+              <span class="legend-note" id="trendNote">—</span>
+            </div>
+          </article>
+
+          <article class="card">
+            <div class="card-h">
+              <div><h3>Workload status</h3><p>Open reports right now</p></div>
+              <button class="link" data-view="reports">Queue
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M9 7h8v8"/></svg>
+              </button>
+            </div>
+            <div class="donut-wrap" id="statusDonut"></div>
+            <div class="legend legend-col" id="statusLegend"></div>
+          </article>
+        </div>
+
+        <div class="grid g-2-1">
+          <article class="card">
+            <div class="card-h">
+              <div><h3>Hazard locations</h3><p>Exact GPS pin for every report</p></div>
+              <button class="link" data-view="map">Open map
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M9 7h8v8"/></svg>
+              </button>
+            </div>
+            <div class="map-mini" id="miniMap"></div>
+            <div class="legend map-legend" id="miniLegend"></div>
+          </article>
+
+          <article class="card chat-card">
+            <div class="card-h">
+              <div><h3>Department chat</h3><p>Live from the crews</p></div>
+              <span class="live-pill"><span></span>Live</span>
+            </div>
+            <div class="chat" id="chatFeed"></div>
+          </article>
+        </div>
+
+        <div class="grid g-2-1">
+          <article class="card">
+            <div class="card-h">
+              <div><h3>Department workload</h3><p>Pending · in progress · resolved</p></div>
+              <button class="link" data-view="departments">All departments
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M9 7h8v8"/></svg>
+              </button>
+            </div>
+            <div class="dept-bars" id="deptBars"></div>
+          </article>
+
+          <article class="card">
+            <div class="card-h">
+              <div><h3>Hotspots</h3><p>Most reports by area</p></div>
+            </div>
+            <div class="hot-list" id="hotList"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- ============ DEPARTMENTS ============ -->
+      <section class="view" id="view-departments">
+        <div class="view-intro">
+          <div>
+            <h2>Departments &amp; field crews</h2>
+            <p>Each hazard type is owned by one crew. Open a crew to see its queue, SLA and pins.</p>
+          </div>
+          <div class="intro-stats" id="deptIntro"></div>
+        </div>
+        <div class="dept-grid" id="deptGrid"></div>
+      </section>
+
+      <!-- ============ MAP ============ -->
+      <section class="view" id="view-map">
+        <div class="map-toolbar">
+          <div class="chip-row" id="mapTypeChips">
+            <button class="chip on" data-hazard="">All hazards</button>
+            <button class="chip" data-hazard="pothole">Potholes</button>
+            <button class="chip" data-hazard="crack">Cracks</button>
+            <button class="chip" data-hazard="manhole_hazard">Manholes</button>
+            <button class="chip" data-hazard="streetlight_broken">Streetlights</button>
+          </div>
+          <div class="chip-row" id="mapStatusChips">
+            <button class="chip on" data-mstatus="">Any status</button>
+            <button class="chip" data-mstatus="Pending">Pending</button>
+            <button class="chip" data-mstatus="In Progress">In progress</button>
+            <button class="chip" data-mstatus="Resolved">Resolved</button>
+          </div>
+        </div>
+
+        <div class="map-layout">
+          <article class="card map-card">
+            <div class="map-canvas" id="cityMap"></div>
+            <div class="map-key">
+              <span><i class="pin pothole"></i>Pothole</span>
+              <span><i class="pin crack"></i>Crack</span>
+              <span><i class="pin manhole_hazard"></i>Manhole</span>
+              <span><i class="pin streetlight_broken"></i>Streetlight</span>
+            </div>
+          </article>
+
+          <aside class="map-side">
+            <article class="card">
+              <div class="card-h">
+                <div><h3>On the map</h3><p id="mapCount">—</p></div>
+              </div>
+              <div class="map-list" id="mapList"></div>
+            </article>
+            <article class="card" id="mapDetailCard">
+              <div class="map-detail" id="mapDetail">
+                <div class="empty">
+                  <span class="empty-ico">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 21s7-6.3 7-11a7 7 0 10-14 0c0 4.7 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+                  </span>
+                  <b>Pick a pin</b>
+                  <p>Tap any hazard on the map to see the exact street, the photo, the crew and the timeline.</p>
+                </div>
+              </div>
+            </article>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ REPORTS ============ -->
+      <section class="view" id="view-reports">
+        <div class="queue-head">
+          <div class="chip-row" id="statusChips">
+            <button class="chip on" data-status="">All</button>
+            <button class="chip" data-status="Pending">Pending</button>
+            <button class="chip" data-status="In Progress">In progress</button>
+            <button class="chip" data-status="Resolved">Resolved</button>
+          </div>
+          <div class="chip-row" id="deptChips"></div>
+        </div>
+        <article class="card table-card">
+          <table class="table">
+            <thead>
+              <tr>
+                <th>Report</th><th>Hazard</th><th>Location</th><th>Department / crew</th>
+                <th>Priority</th><th>Status</th><th>Age</th><th></th>
+              </tr>
+            </thead>
+            <tbody id="reportTable"></tbody>
+          </table>
+          <div class="table-foot" id="tableFoot"></div>
+        </article>
+      </section>
+
+      <!-- ============ ANALYTICS ============ -->
+      <section class="view" id="view-analytics">
+        <div class="kpis kpis-sm" id="analyticsKpis"></div>
+        <div class="grid g-2-1">
+          <article class="card">
+            <div class="card-h">
+              <div><h3>Inflow vs. resolution</h3><p>Reports received and closed per day</p></div>
+              <div class="seg" id="anaSeg"><button class="on" data-range="14">14d</button><button data-range="30">30d</button></div>
+            </div>
+            <div class="chart" id="anaChart"></div>
+            <div class="legend"><span><i class="sw teal"></i>Received</span><span><i class="sw navy"></i>Resolved</span></div>
+          </article>
+          <article class="card">
+            <div class="card-h"><div><h3>Hazard mix</h3><p>Share of all reports</p></div></div>
+            <div class="donut-wrap" id="mixDonut"></div>
+            <div class="legend legend-col" id="mixLegend"></div>
+          </article>
+        </div>
+
+        <div class="grid g-2-1">
+          <article class="card">
+            <div class="card-h"><div><h3>Crew performance</h3><p>Resolved share of each crew's workload</p></div></div>
+            <div class="perf" id="crewPerf"></div>
+          </article>
+          <article class="card">
+            <div class="card-h"><div><h3>Reports by weekday</h3><p>Where the week gets heavy</p></div></div>
+            <div class="weekbars" id="weekBars"></div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-h"><div><h3>Response heatmap</h3><p>Reports by day and hour · darker is busier</p></div></div>
+          <div class="heat" id="heatmap"></div>
+        </article>
+      </section>
+
+      <!-- ============ SETTINGS ============ -->
+      <section class="view" id="view-settings">
+        <div class="view-intro"><div><h2>Connection</h2><p>This demo runs on sample data. Point it at the CIVIS API when the database is ready.</p></div></div>
+        <div class="grid g-2">
+          <article class="card">
+            <div class="card-h"><div><h3>Backend API</h3><p>Base URL of the CIVIS server</p></div></div>
+            <label class="field">
+              <span>API base URL</span>
+              <input id="apiUrl" type="text" placeholder="http://localhost:5000" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Admin email</span>
+              <input id="adminEmail" type="text" placeholder="admin@civis.pk" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>Admin password</span>
+              <input id="adminPassword" type="password" placeholder="••••••••" autocomplete="off">
+            </label>
+            <div class="field-row">
+              <button class="btn btn-primary" id="connectBtn">Connect &amp; load live data</button>
+            </div>
+            <p class="hint" id="connHint">Connects to <code>POST /admin/login</code>, then reads <code>GET /admin/reports</code> and updates via <code>PATCH /admin/reports/:id/status</code>.</p>
+          </article>
+          <article class="card">
+            <div class="card-h"><div><h3>Routing rules</h3><p>Hazard → crew (live from backend)</p></div></div>
+            <div class="rules" id="rules"></div>
+          </article>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+
+<!-- ============ REPORT DRAWER ============ -->
+<div class="drawer-back" id="drawerBack"></div>
+<aside class="drawer" id="drawer" aria-label="Report details">
+  <div class="drawer-head">
+    <span class="drawer-ref" id="drawerRef">—</span>
+    <button class="icon-btn" id="drawerClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<!-- ============ CREW MODAL ============ -->
+<div class="modal-back" id="modalBack">
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-label="Crew details">
+    <button class="icon-btn modal-x" id="modalClose" aria-label="Close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<!-- ============ LIVE TOASTS ============ -->
+<div class="toasts" id="toasts"></div>
+<div class="chart-tip" id="chartTip"></div>
+
+<script src="js/data.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

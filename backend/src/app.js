@@ -6,8 +6,10 @@ const path = require('path');
 const authRoutes = require('./routes/authRoutes');
 const userRoutes = require('./routes/userRoutes');
 const reportRoutes = require('./routes/reportRoutes');
+const adminRoutes = require('./routes/adminRoutes');
 const aiRoutes = require('./routes/aiRoutes');
 const passwordPageRoutes = require('./routes/passwordPageRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 const errorHandler = require('./middleware/errorHandler');
 
 const app = express();
@@ -34,7 +36,9 @@ app.get('/health', (req, res) =>
 app.use('/auth', authRoutes);
 app.use('/users', userRoutes);
 app.use('/reports', reportRoutes);
+app.use('/admin', adminRoutes);
 app.use('/ai', aiRoutes);
+app.use('/notifications', notificationRoutes);
 
 app.use((req, res) => res.status(404).json({ message: 'Route not found' }));
 app.use(errorHandler);
