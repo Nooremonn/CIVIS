@@ -17,8 +17,10 @@ const startInMemory = async () => {
   memoryServer = await MongoMemoryServer.create({
     instance: { dbPath: dataDir, storageEngine: 'wiredTiger' },
   });
-  await connect(memoryServer.getUri());
+  const mongoUri = memoryServer.getUri();
+  await connect(mongoUri);
   console.log(`Local MongoDB started (data kept in ${dataDir})`);
+  console.log(`MongoDB connection string (open in MongoDB Compass): ${mongoUri}`);
 };
 
 const connectDB = async () => {
@@ -28,6 +30,7 @@ const connectDB = async () => {
     try {
       await connect(uri);
       console.log('MongoDB connected');
+      console.log(`MongoDB connection string (open in MongoDB Compass): ${uri}`);
       return;
     } catch (err) {
       console.error('MongoDB connection failed:', err.message);
