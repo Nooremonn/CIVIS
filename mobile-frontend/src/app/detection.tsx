@@ -1,4 +1,4 @@
-import { useMemo, useEffect, useState  } from 'react';
+import { useMemo, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
@@ -34,6 +34,7 @@ export default function DetectionScreen() {
   const [result, setResult] = useState<DetectionResult | null>(null);
   const [roadType, setRoadType] = useState<RoadType | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const submittingRef = useRef(false);
   const [error, setError] = useState('');
 
   const runDetection = async (force?: HazardClass) => {
@@ -73,6 +74,8 @@ export default function DetectionScreen() {
 
   const handleSubmit = async () => {
     if (!result || !isReportable(result.hazardClass)) return;
+    if (submittingRef.current) return;
+    submittingRef.current = true;
     setSubmitting(true);
     setError('');
     try {
@@ -91,6 +94,7 @@ export default function DetectionScreen() {
     } catch {
       setError('Could not submit the report. Please try again.');
     } finally {
+      submittingRef.current = false;
       setSubmitting(false);
     }
   };
@@ -192,7 +196,7 @@ export default function DetectionScreen() {
             title="Confirm & Submit"
             onPress={handleSubmit}
             loading={submitting}
-            disabled={!canSubmit || detecting}
+            disabled={!canSubmit || detecting || submitting}
           />
         </View>
       </View>
