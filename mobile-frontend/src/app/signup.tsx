@@ -163,7 +163,7 @@ export default function SignupScreen() {
             <CivisButton title="Sign Up" onPress={handleSignup} loading={loading} />
           </View>
 
-          <Pressable onPress={() => router.back()} style={styles.linkRow} accessibilityRole="link">
+          <Pressable onPress={() => router.push('/login')} style={styles.linkRow} accessibilityRole="link">
             <Text style={styles.linkMuted}>Already have an account? </Text>
             <Text style={styles.link}>Log in</Text>
           </Pressable>

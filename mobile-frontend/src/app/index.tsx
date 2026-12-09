@@ -167,12 +167,12 @@ const makeStyles = (colors: Palette, isDark: boolean) =>
     heroLogo: { width: 200, height: 200 },
 
     nameBlock: { alignItems: 'center' },
-    nameLogo: { width: 96, height: 96, marginBottom: spacing.sm },
-    wordmark: { fontSize: 44, fontWeight: '800', letterSpacing: 8, color: colors.primary, marginBottom: spacing.sm },
-    title: { fontSize: 14, fontWeight: '600', color: colors.textMuted, letterSpacing: 0.5 },
-    tagline: { fontSize: 14, fontWeight: '600', color: colors.textMuted, marginTop: spacing.md },
+    nameLogo: { width: 150, height: 150, marginBottom: spacing.md },
+    wordmark: { fontSize: 44, fontWeight: '800', letterSpacing: 8, color: colors.primary, marginBottom: spacing.md },
+    title: { fontSize: 14, fontWeight: '600', color: colors.textMuted, letterSpacing: 0.5, marginTop: spacing.sm },
+    tagline: { fontSize: 14, fontWeight: '600', color: colors.textMuted, marginTop: spacing.lg },
 
-    ctaBlock: { marginTop: spacing.lg },
+    ctaBlock: { marginTop: spacing.xl },
     ctaWrap: { borderRadius: radius.pill, overflow: 'hidden' },
     cta: {
       alignItems: 'center',
