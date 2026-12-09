@@ -104,7 +104,7 @@ export default function SignupScreen() {
             />
             <CivisTextField
               label="Email"
-              placeholder="alikhan22@gmail.com"
+              placeholder=""
               keyboardType="email-address"
               autoCapitalize="none"
               autoCorrect={false}
