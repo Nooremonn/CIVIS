@@ -68,7 +68,7 @@ export default function LoginScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(t) => setEmail(t.trim())}
               onBlur={() => setEmailError(email && !isValidEmail(email) ? EMAIL_ERROR : '')}
               error={emailError}
             />

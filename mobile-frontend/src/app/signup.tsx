@@ -100,7 +100,7 @@ export default function SignupScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               value={fullName}
-              onChangeText={setFullName}
+              onChangeText={(t) => setFullName(t.trim())}
               error={nameError}
             />
             <CivisTextField
@@ -110,7 +110,7 @@ export default function SignupScreen() {
               autoCapitalize="none"
               autoCorrect={false}
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(t) => setEmail(t.trim())}
               onBlur={() => setEmailError(email && !isValidEmail(email) ? EMAIL_ERROR : '')}
               error={emailError}
             />
