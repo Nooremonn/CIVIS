@@ -50,7 +50,6 @@ export default function WelcomeScreen() {
           <View style={styles.header}>
             <View style={styles.headerSpacer} />
 
-            <Text style={styles.brandName}>CIVIS</Text>
 
             <Pressable
               onPress={() => router.push('/login')}
@@ -78,6 +77,7 @@ export default function WelcomeScreen() {
 
           {/* Name + tagline */}
           <View style={styles.nameBlock}>
+            <Text style={styles.wordmark}>CIVIS</Text>
             <Text style={styles.title}>Citizen Reporter</Text>
             <Text style={styles.tagline}>Report it. Track it. Watch it get fixed.</Text>
           </View>
@@ -165,11 +165,11 @@ const makeStyles = (colors: Palette, isDark: boolean) =>
       justifyContent: 'center',
     },
 
-    hero: { alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.lg, minHeight: 280 },
-    ring: { padding: 8, borderRadius: 999 },
+    hero: { alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.lg, minHeight: 320 },
+    ring: { padding: 10, borderRadius: 999 },
     ringInner: {
-      width: 208,
-      height: 208,
+      width: 232,
+      height: 232,
       borderRadius: 999,
       backgroundColor: '#FFFFFF',
       alignItems: 'center',
@@ -177,9 +177,10 @@ const makeStyles = (colors: Palette, isDark: boolean) =>
       borderWidth: 4,
       borderColor: '#FFFFFF',
     },
-    heroLogo: { width: 178, height: 178 },
+    heroLogo: { width: 200, height: 200 },
 
     nameBlock: { alignItems: 'center' },
+    wordmark: { fontSize: 40, fontWeight: '800', letterSpacing: 8, color: colors.primary, marginBottom: 4 },
     title: { fontSize: 31, fontWeight: '800', color: colors.text, letterSpacing: -0.4 },
     tagline: { fontSize: 14, fontWeight: '600', color: colors.textMuted, marginTop: 6 },
 

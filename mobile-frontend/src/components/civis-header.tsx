@@ -29,7 +29,7 @@ export function CivisHeader({
       )}
 
       <View style={styles.brandRow}>
-        <CivisMark size={28} />
+        <CivisMark size={42} />
         <Text style={styles.word}>CIVIS</Text>
       </View>
       {!!title && <Text style={styles.title}>{title}</Text>}
@@ -57,9 +57,9 @@ const makeStyles = (colors: Palette) =>
   },
   backText: { fontSize: 32, color: colors.primary, marginTop: -4 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  word: { fontSize: 15, fontWeight: '800', letterSpacing: 4, color: colors.primary },
+  word: { fontSize: 24, fontWeight: '800', letterSpacing: 6, color: colors.primary },
   title: {
-    fontSize: 12,
+    fontSize: 10,
     fontWeight: '600',
     letterSpacing: 1,
     color: colors.textMuted,
