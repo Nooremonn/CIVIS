@@ -1,12 +1,12 @@
 /* Minimal static server for the CIVIS dashboard demo.
-   Usage: node serve.cjs [port]   (default 5700, bound to 127.0.0.1) */
+   Usage: node serve.cjs [port]   (default 5700, all interfaces so a phone can open it) */
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
 
 const root = __dirname;
 const port = Number(process.argv[2] || process.env.PORT || 5700);
-const host = '127.0.0.1';
+const host = process.env.HOST || '0.0.0.0';
 
 const TYPES = {
   '.html': 'text/html; charset=utf-8',
